@@ -230,8 +230,8 @@ export default function Home() {
       </Row>
       <HScroll
         itemWidth={168}
-        style={{ marginHorizontal: -layout.pad, marginTop: 12 }}
-        contentContainerStyle={{ paddingHorizontal: layout.pad }}>
+        style={{ marginLeft: -layout.pad, marginRight: -(layout.pad + layout.railSpace), marginTop: 12 }}
+        contentContainerStyle={{ paddingLeft: layout.pad, paddingRight: layout.pad + layout.railSpace }}>
         {forYou.list.map((p, i) => (
           <Animated.View
             key={`${forYou.slot}-${p.id}`}
