@@ -16,7 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, radius } from '@/theme/tokens';
 
+import { usePlayer } from '@/audio/player';
+import { Squish } from '@/lib/motion';
+
 import { Glow } from './glow';
+import { LiquidSurface } from './liquid';
 
 // ---- text ------------------------------------------------------------------
 
@@ -44,7 +48,7 @@ export function Screen({
   children,
   scroll = true,
   glow = 'violet',
-  padBottom = 120,
+  padBottom = 32,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -52,11 +56,12 @@ export function Screen({
   padBottom?: number;
 }) {
   const insets = useSafeAreaInsets();
+  const { program } = usePlayer();
+  // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
+  const tabClearance = Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
   const glowColor = { violet: colors.violetDeep, pink: colors.pink, mint: colors.mint, ember: colors.ember }[glow];
   const body = (
-    <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: padBottom + insets.bottom }}>
-      {children}
-    </View>
+    <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: tabClearance + padBottom }}>{children}</View>
   );
   return (
     <View style={styles.screen}>
@@ -74,7 +79,7 @@ export function Screen({
 }
 
 export function Glass({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.glass, style]}>{children}</View>;
+  return <LiquidSurface style={[styles.glass, style]}>{children}</LiquidSurface>;
 }
 
 export function Row({ children, style, gap = 10 }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
@@ -103,11 +108,7 @@ export function IconButton({
       hitSlop={6}
       accessibilityRole="button"
       {...rest}
-      style={({ pressed }) => [
-        styles.iconBtn,
-        { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 },
-        style,
-      ]}>
+      style={({ pressed }) => [styles.iconBtn, { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 }, style]}>
       {children}
     </Pressable>
   );
@@ -139,20 +140,23 @@ export function PillButton({
     </Row>
   );
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Squish
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [{ opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }, style]}>
+      style={[{ opacity: disabled ? 0.4 : 1 }, style]}>
       {tone === 'gradient' ? (
         <LinearGradient colors={[colors.pink, colors.violet]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.pill}>
           {content}
         </LinearGradient>
+      ) : tone === 'glass' ? (
+        <LiquidSurface interactive style={styles.pill}>
+          {content}
+        </LiquidSurface>
       ) : (
-        <View style={[styles.pill, tone === 'light' ? { backgroundColor: colors.text } : styles.pillGlass]}>{content}</View>
+        <View style={[styles.pill, { backgroundColor: colors.text }]}>{content}</View>
       )}
-    </Pressable>
+    </Squish>
   );
 }
 
@@ -172,10 +176,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[
-        styles.chip,
-        selected ? { backgroundColor: hexA(color, 0.22), borderColor: color } : null,
-      ]}>
+      style={[styles.chip, selected ? { backgroundColor: hexA(color, 0.22), borderColor: color } : null]}>
       <T v="small" style={{ color: colors.text, fontFamily: fonts.medium }}>
         {label}
       </T>
@@ -253,11 +254,32 @@ export function hexA(hex: string, a: number) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night },
-  glass: { borderRadius: radius.md, padding: 16, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassStrong },
-  iconBtn: { backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  glass: { borderRadius: radius.md, padding: 16 },
+  iconBtn: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   pill: { height: 54, borderRadius: 27, paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' },
   pillGlass: { backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: colors.border },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border },
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 22, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border },
+  chip: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    justifyContent: 'center',
+    backgroundColor: colors.glass,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  segment: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: 22,
+    backgroundColor: colors.glass,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   segmentItem: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

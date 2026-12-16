@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
 import { PlayerProvider } from '@/audio/player';
+import { TiltProvider } from '@/lib/motion';
 import { NotificationSync } from '@/notifications/sync';
 import { SettingsProvider, useSettings } from '@/lib/settings';
 import { colors } from '@/theme/tokens';
@@ -80,8 +81,10 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <SettingsProvider>
           <PlayerProvider>
-            <StatusBar style="light" />
-            <Root />
+            <TiltProvider>
+              <StatusBar style="light" />
+              <Root />
+            </TiltProvider>
           </PlayerProvider>
         </SettingsProvider>
       </ThemeProvider>

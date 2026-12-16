@@ -60,6 +60,11 @@ export const IconPen = ({ size = 20, color = '#0B0A14' }: P) => (
     <Path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
   </Svg>
 );
+export const IconPlus = ({ size = 24, color = '#0B0A14' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 5v14M5 12h14" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+  </Svg>
+);
 export const IconFlame = ({ size = 16, color = '#FF7A3D' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill={color} />
