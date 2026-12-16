@@ -6,7 +6,7 @@ import { usePlayer } from '@/audio/player';
 import { formatClock } from '@/lib/date';
 import { colors } from '@/theme/tokens';
 
-import { IconPause, IconPlay } from './icons';
+import { IconPause, IconPlay, IconStop } from './icons';
 import { LiquidSurface } from './liquid';
 import { IconButton, T } from './ui';
 
@@ -30,6 +30,15 @@ export function MiniPlayer() {
         </View>
         <IconButton size={40} onPress={p.togglePause} accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}>
           {p.playing ? <IconPause size={16} color={colors.text} /> : <IconPlay size={14} />}
+        </IconButton>
+        <IconButton
+          size={40}
+          accessibilityLabel={t('player.stop')}
+          onPress={async () => {
+            await p.stop();
+            p.clearFinished();
+          }}>
+          <IconStop size={14} />
         </IconButton>
       </LiquidSurface>
     </Pressable>

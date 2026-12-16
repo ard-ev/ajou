@@ -64,11 +64,19 @@ function Root() {
   return (
     <>
       <NotificationSync />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.night } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.night },
+          // swipe right from anywhere on the screen to go back (iOS); Android uses the system back gesture
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          animation: 'slide_from_right',
+        }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="checkin" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="journal/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="session" />
+        <Stack.Screen name="checkin" />
+        <Stack.Screen name="journal/[id]" />
         <Stack.Screen name="safety" options={{ presentation: 'modal', gestureEnabled: false }} />
       </Stack>
     </>

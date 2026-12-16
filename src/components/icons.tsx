@@ -65,6 +65,11 @@ export const IconPlus = ({ size = 24, color = '#0B0A14' }: P) => (
     <Path d="M12 5v14M5 12h14" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
   </Svg>
 );
+export const IconSpark = ({ size = 20, color = '#0B0A14' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7z" fill={color} />
+  </Svg>
+);
 export const IconFlame = ({ size = 16, color = '#FF7A3D' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z" fill={color} />
@@ -107,7 +112,14 @@ export const IconSearch = ({ size = 18, color = '#A9A3C4' }: P) => (
 );
 export const IconTrash = ({ size = 18, color = '#F4F2FF' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
