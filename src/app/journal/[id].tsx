@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTopInset } from '@/lib/layout';
+
 import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
 import { IconClose, IconTrash } from '@/components/icons';
@@ -27,6 +29,7 @@ function JournalEditor() {
   const { id, prompt: promptParam } = useLocalSearchParams<{ id: string; prompt?: string }>();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const { prefs } = useSettings();
   const isNew = id === 'new';
   const entryId = /^\d+$/.test(id ?? '') ? Number(id) : NaN;
@@ -70,7 +73,7 @@ function JournalEditor() {
       <Glow color={colors.pink} size={360} opacity={0.25} style={{ top: -150, right: -120 }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
+        contentContainerStyle={{ flexGrow: 1, paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.close')} onPress={() => router.back()}>
             <IconClose />

@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useLayout } from '@/lib/layout';
+import { useLayout, useTopInset } from '@/lib/layout';
 import { num1 } from '@/lib/format';
 import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
@@ -35,6 +35,7 @@ export default function SessionScreen() {
 function Session() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const p = usePlayer();
   const [breathing, setBreathing] = useState(false);
   const layout = useLayout();
@@ -66,7 +67,7 @@ function Session() {
       {/* scrolls when the screen is too short for orb + controls (foldables, landscape, small phones) */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}>
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: top + 8, paddingBottom: insets.bottom + 16 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.back')} onPress={() => router.back()}>
             <IconBack />
@@ -281,12 +282,13 @@ function PulsingOrb({
 function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string; onClose: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const minutes = Math.max(1, Math.round((seconds ?? 0) / 60));
   return (
     <View
       style={[
         styles.root,
-        { paddingHorizontal: 20, paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' },
+        { paddingHorizontal: 20, paddingTop: top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' },
       ]}>
       <Glow color={tint} size={420} opacity={0.45} style={{ top: 40 }} />
       <View style={{ width: 160, height: 160, marginTop: 40 }}>

@@ -1,5 +1,6 @@
 import { Children, type ReactNode } from 'react';
-import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Size classes from the current window, so the layout follows the screen the app is on right now: a phone or a
@@ -43,6 +44,23 @@ export function useLayout() {
     rail,
     railSpace,
   };
+}
+
+/**
+ * The web preview has no system status bar, so in development it draws one (see `PreviewStatusBar`) and reserves its
+ * height like a real device would: 50 on a phone with a Dynamic Island, 28 on the wide iPhone Duo inner screen.
+ */
+export const PREVIEW_STATUS_BAR = Platform.OS === 'web' && __DEV__;
+
+/**
+ * Top inset for content. On the iPhone Duo (and other unfolded foldables) the status icons sit in the top right
+ * corner, right where headers put their buttons, so wide layouts always keep at least a status bar's height free.
+ */
+export function useTopInset() {
+  const insets = useSafeAreaInsets();
+  const { rail } = useLayout();
+  const min = PREVIEW_STATUS_BAR ? (rail ? 28 : 50) : rail ? 28 : 0;
+  return Math.max(insets.top, min);
 }
 
 /** Lays children out in `columns` equal columns (one column = a plain list). */

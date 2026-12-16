@@ -17,7 +17,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
 
 import { usePlayer } from '@/audio/player';
 import { notifyChanged } from '@/db/repo';
-import { useLayout } from '@/lib/layout';
+import { useLayout, useTopInset } from '@/lib/layout';
 import { Squish } from '@/lib/motion';
 import { useSettings } from '@/lib/settings';
 
@@ -64,6 +64,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const layout = useLayout();
+  const top = useTopInset();
   const { program } = usePlayer();
   // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
   const tabClearance = layout.rail
@@ -81,7 +82,7 @@ export function Screen({
   const body = (
     <View
       style={{
-        paddingTop: insets.top + 12,
+        paddingTop: top + 12,
         paddingLeft: layout.pad,
         // the rail floats over the content: text stays clear of it, but carousels can scroll on behind it
         paddingRight: layout.pad + layout.railSpace,
@@ -99,13 +100,72 @@ export function Screen({
       <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
       <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
       {scroll ? (
-        <PullRefreshScroll onRefresh={refresh} topOffset={insets.top}>
+        <PullRefreshScroll onRefresh={refresh} topOffset={top}>
           <View key={generation}>{body}</View>
         </PullRefreshScroll>
       ) : (
         body
       )}
     </View>
+  );
+}
+
+const HERO_GLOW = {
+  violet: [colors.violetDeep, colors.mint],
+  pink: [colors.pink, colors.violetDeep],
+  mint: [colors.mint, colors.violetDeep],
+  ember: [colors.ember, colors.pink],
+} as const;
+
+/**
+ * Page title block. On a phone it is the plain headline from the design. On wide screens (iPhone Duo inner screen,
+ * unfolded foldables, tablets) it becomes a glass hero across the full content width like the one on Home: a larger
+ * headline, and `aside` (search, period switch …) moves up next to it instead of taking its own row below.
+ */
+export function PageHero({
+  title,
+  subtitle,
+  aside,
+  glow = 'violet',
+}: {
+  title: string;
+  subtitle?: string;
+  aside?: ReactNode;
+  glow?: 'violet' | 'pink' | 'mint' | 'ember';
+}) {
+  const { wide, size } = useLayout();
+  if (!wide)
+    return (
+      <View>
+        <T v="display">{title}</T>
+        {subtitle ? (
+          <T v="small" style={{ marginTop: 6 }}>
+            {subtitle}
+          </T>
+        ) : null}
+        {aside ? <View style={{ marginTop: 16 }}>{aside}</View> : null}
+      </View>
+    );
+  const big = size === 'expanded' ? 64 : 54;
+  const [main, second] = HERO_GLOW[glow];
+  return (
+    <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
+      <DriftGlow color={main} size={340} opacity={0.5} range={40} duration={12000} style={{ left: -90, top: -170 }} />
+      <DriftGlow color={second} size={240} opacity={0.3} range={50} duration={10500} style={{ right: -50, bottom: -150 }} />
+      <View style={[styles.heroInner, !aside && { minHeight: 120 }]}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T v="display" style={{ fontSize: big, lineHeight: big + 2 }}>
+            {title}
+          </T>
+          {subtitle ? (
+            <T v="body" style={{ marginTop: 8, color: colors.textSoft }}>
+              {subtitle}
+            </T>
+          ) : null}
+        </View>
+        {aside ? <View style={styles.heroAside}>{aside}</View> : null}
+      </View>
+    </LiquidSurface>
   );
 }
 
@@ -289,6 +349,9 @@ export function hexA(hex: string, a: number) {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: 28 },
+  heroInner: { flexDirection: 'row', alignItems: 'flex-end', gap: 28, padding: 28 },
+  heroAside: { flex: 1, maxWidth: 440 },
   displayNarrow: { fontSize: 34, lineHeight: 37 },
   numberNarrow: { fontSize: 24 },
   screen: { flex: 1, backgroundColor: colors.night },

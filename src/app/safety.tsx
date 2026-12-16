@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTopInset } from '@/lib/layout';
+
 import { Glow, OrbFill } from '@/components/glow';
 import { PillButton, T } from '@/components/ui';
 import { useSettings } from '@/lib/settings';
@@ -12,6 +14,7 @@ import { colors, fonts } from '@/theme/tokens';
 export default function Safety() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const { update } = useSettings();
   return (
     <View
@@ -19,7 +22,7 @@ export default function Safety() {
         flex: 1,
         backgroundColor: colors.night,
         paddingHorizontal: 24,
-        paddingTop: insets.top + 40,
+        paddingTop: top + 40,
         paddingBottom: insets.bottom + 24,
       }}>
       <Glow color={colors.violetDeep} size={420} opacity={0.4} style={{ top: -120, right: -160 }} />

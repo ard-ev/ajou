@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconPen, IconPlus, IconSearch, IconSpark } from '@/components/icons';
 import { usePlayer } from '@/audio/player';
 import { SwipeRow } from '@/components/swipe-row';
-import { Glass, PillButton, Row, Screen, T } from '@/components/ui';
+import { Glass, PageHero, PillButton, Row, Screen, T } from '@/components/ui';
 import { deleteJournal, listJournal } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { dailyPrompt } from '@/i18n';
@@ -70,29 +70,31 @@ export default function Journal() {
   return (
     <View style={{ flex: 1 }}>
       <Screen glow="pink" padBottom={100}>
-        <T v="display">{t('journal.title')}</T>
-        <T v="small" style={{ marginTop: 4 }}>
-          {t('journal.subtitle')}
-        </T>
-
-        <Row style={styles.search} gap={8}>
-          <IconSearch />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            maxLength={MAX_NAME * 2}
-            placeholder={t('journal.search')}
-            placeholderTextColor={colors.textMuted}
-            style={{
-              flex: 1,
-              color: colors.text,
-              fontFamily: fonts.regular,
-              fontSize: 15,
-              height: 44,
-            }}
-            accessibilityLabel={t('journal.search')}
-          />
-        </Row>
+        <PageHero
+          title={t('journal.title')}
+          subtitle={t('journal.subtitle')}
+          glow="pink"
+          aside={
+            <Row style={styles.search} gap={8}>
+              <IconSearch />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                maxLength={MAX_NAME * 2}
+                placeholder={t('journal.search')}
+                placeholderTextColor={colors.textMuted}
+                style={{
+                  flex: 1,
+                  color: colors.text,
+                  fontFamily: fonts.regular,
+                  fontSize: 15,
+                  height: 44,
+                }}
+                accessibilityLabel={t('journal.search')}
+              />
+            </Row>
+          }
+        />
 
         {entries.length === 0 ? (
           <T v="body" style={{ marginTop: 24, color: colors.textSoft }}>
@@ -225,7 +227,6 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   search: {
-    marginTop: 16,
     paddingHorizontal: 14,
     borderRadius: 22,
     backgroundColor: colors.glass,
