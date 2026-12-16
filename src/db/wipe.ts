@@ -1,0 +1,1 @@
+export { wipeAll } from './database';

@@ -6,7 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-nati
 
 import type { BeatMode } from '@/audio/engine';
 import { Chip, Glass, IconButton, Row, Screen, Segmented, SectionHeader, T } from '@/components/ui';
-import { wipeAll } from '@/db/database';
+import { wipeAll } from '@/db/wipe';
 import { notifyChanged } from '@/db/repo';
 import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '@/i18n';
 import { useSettings, type NotificationPrefs } from '@/lib/settings';
