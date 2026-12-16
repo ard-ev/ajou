@@ -86,10 +86,17 @@
         "react-native-audio-api",
         {
           "iosBackgroundMode": true,
+          "iosMicrophonePermission": "Aujou never records audio. The sound engine includes microphone support, but Aujou does not use it and will not ask for access.",
           "androidForegroundService": true,
           "androidFSTypes": [
             "mediaPlayback"
           ]
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Aujou uses the tilt of your phone for a subtle 3D effect on the cards. No motion data is stored."
         }
       ],
       "expo-font",
