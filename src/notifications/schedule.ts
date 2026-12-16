@@ -93,13 +93,14 @@ export async function rescheduleAll(prefs: NotificationPrefs, activeToday: boole
   return true;
 }
 
-/** The next `count` monthly dates on `day` (1–28, or -1 = last day of the month), from now on. */
+/** The next `count` monthly dates on `day` (1–31, or -1 = last day), from now on. 29–31 fall back to the last day of shorter months. */
 export function monthlyDates(day: number, hour: number, minute: number, count: number, from = new Date()): Date[] {
   const out: Date[] = [];
   for (let m = 0; out.length < count && m < count + 1; m++) {
     const y = from.getFullYear();
     const mo = from.getMonth() + m;
-    const d = day === -1 ? new Date(y, mo + 1, 0).getDate() : Math.min(Math.max(1, day), 28);
+    const last = new Date(y, mo + 1, 0).getDate();
+    const d = day === -1 ? last : Math.min(Math.max(1, day), last);
     const at = new Date(y, mo, d, hour, minute, 0, 0);
     if (at.getTime() > from.getTime()) out.push(at);
   }

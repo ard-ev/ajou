@@ -14,7 +14,14 @@ export default function Safety() {
   const insets = useSafeAreaInsets();
   const { update } = useSettings();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.night, paddingHorizontal: 24, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.night,
+        paddingHorizontal: 24,
+        paddingTop: insets.top + 40,
+        paddingBottom: insets.bottom + 24,
+      }}>
       <Glow color={colors.violetDeep} size={420} opacity={0.4} style={{ top: -120, right: -160 }} />
       <View style={{ width: 96, height: 96 }}>
         <OrbFill size={96} />

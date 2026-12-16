@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
+import { num } from '@/lib/format';
 import { usePlayer } from '@/audio/player';
 import { getProgram, PROGRAMS } from '@/audio/programs';
 import { DriftGlow } from '@/components/glow';
@@ -55,14 +56,14 @@ function todaysProgram() {
 }
 
 export default function Home() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { prefs } = useSettings();
   const player = usePlayer();
   const streak = useQuery(currentStreak, [], 0);
   const [picked, setPicked] = useState<number | null>(null);
   const today = todaysProgram();
-  const prompt = dailyPrompt(dayOfYear());
-  const headline = dailyHeadline(dayOfYear());
+  const prompt = dailyPrompt(dayOfYear(), i18n.language);
+  const headline = dailyHeadline(dayOfYear(), i18n.language);
   const forYou = suggestions(picked, today.id);
 
   const play = (id: string) => {
@@ -118,7 +119,7 @@ export default function Home() {
               <T v="eyebrow">{t('home.todays')}</T>
               <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>{t(`programs.${today.id}.name`)}</T>
               <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
-                {today.beat} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
+                {num(today.beat, i18n.language)} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
               </T>
             </View>
             <Squish onPress={() => play(today.id)} style={styles.playBtn}>
@@ -163,7 +164,7 @@ export default function Home() {
       <Row style={{ marginTop: 12 }}>
         <QuickCard
           title={t('home.focus')}
-          value="Beta 18 Hz"
+          value={`${t('bands.beta.name')} 18 Hz`}
           sub={t('home.focusSub')}
           color={colors.ember}
           soft={colors.emberSoft}
@@ -171,7 +172,7 @@ export default function Home() {
         />
         <QuickCard
           title={t('home.sleep')}
-          value="Delta 2 Hz"
+          value={`${t('bands.delta.name')} 2 Hz`}
           sub={t('home.sleepSub')}
           color={colors.mint}
           soft={colors.mintSoft}
@@ -232,7 +233,8 @@ export default function Home() {
                   {t(`programs.${p.id}.desc`)}
                 </T>
                 <T v="label" style={{ color: p.color, marginTop: 'auto', fontSize: 13 }}>
-                  {p.beatEnd ? `${p.beat}→${p.beatEnd}` : p.beat} Hz · {p.minutes} {t('common.min')}
+                  {p.beatEnd ? `${num(p.beat, i18n.language)}→${num(p.beatEnd, i18n.language)}` : num(p.beat, i18n.language)} Hz ·{' '}
+                  {p.minutes} {t('common.min')}
                 </T>
               </LinearGradient>
             </Squish>

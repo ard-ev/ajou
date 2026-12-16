@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import type { BeatMode, Mix } from '@/audio/engine';
 import { getSetting, setSetting } from '@/db/repo';
@@ -107,6 +108,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, []);
+
+  // "System": follow the phone's language, also when it is changed while the app is in the background.
+  useEffect(() => {
+    if (prefs.language !== 'system') return;
+    const sync = () => {
+      const lng = resolveLanguage('system');
+      if (i18n.language !== lng) i18n.changeLanguage(lng);
+    };
+    sync();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && sync());
+    return () => sub.remove();
+  }, [prefs.language]);
 
   const update = useCallback(
     async (patch: Partial<Prefs>) => {

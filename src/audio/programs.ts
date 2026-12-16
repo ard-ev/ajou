@@ -54,6 +54,8 @@ export type Program = {
   beat: number;
   /** Optional beat frequency at the end; the beat glides linearly. */
   beatEnd?: number;
+  /** brainwave layer switched off (custom mix with only Solfeggio and/or background) */
+  noBeat?: boolean;
   /** Carrier tone in Hz (binaural: centre of left/right). */
   carrier: number;
   solfeggio: number[];
@@ -74,11 +76,24 @@ export const CHAKRAS = [
   { id: 'solar', solfeggio: 528, note: 164.81, beat: 5.5, color: '#FACC15' },
   { id: 'heart', solfeggio: 639, note: 174.61, beat: 7.83, color: '#22C55E' },
   { id: 'throat', solfeggio: 741, note: 196.0, beat: 10, color: '#38BDF8' },
-  { id: 'third-eye', solfeggio: 852, note: 220.0, beat: 6.3, color: '#6366F1' },
+  { id: 'brow', solfeggio: 852, note: 220.0, beat: 6.3, color: '#6366F1' },
   { id: 'crown', solfeggio: 963, note: 246.94, beat: 7, color: '#C084FC' },
 ] as const;
 
 export const PROGRAMS: Program[] = [
+  // 3rd Eye Opening: its own meditation, not part of the chakra row (852 Hz + 936 Hz over theta, bowl on A)
+  {
+    id: 'third-eye',
+    beat: 7,
+    beatEnd: 6.3,
+    carrier: 220,
+    solfeggio: [852, 936],
+    background: 'bowls',
+    bowl: 220,
+    minutes: 20,
+    color: '#6366F1',
+    category: 'meditate',
+  },
   { id: 'theta-drift', beat: 6, carrier: 200, solfeggio: [], background: 'rain', minutes: 10, color: '#A78BFA', category: 'meditate' },
   { id: 'deep-sleep', beat: 2, carrier: 150, solfeggio: [174], background: 'brown', minutes: 60, color: '#5EEAD4', category: 'sleep' },
   {
@@ -132,14 +147,13 @@ export const PROGRAMS: Program[] = [
   // The seven chakras, each with its traditional colour, Solfeggio tone and singing-bowl note (C D E F G A B).
   ...CHAKRAS.map(
     (c): Program => ({
-      // third eye keeps its own id: it is also a featured program
-      id: c.id === 'third-eye' ? 'third-eye' : `chakra-${c.id}`,
+      id: `chakra-${c.id}`,
       beat: c.beat,
       carrier: c.note,
       solfeggio: [c.solfeggio],
       background: 'bowls',
       bowl: c.note,
-      minutes: c.id === 'third-eye' ? 20 : 10,
+      minutes: 10,
       color: c.color,
       category: 'chakra',
     }),
@@ -177,11 +191,13 @@ export function customProgram(opts: {
   background: BackgroundId;
   minutes: number;
   carrier?: number;
+  noBeat?: boolean;
 }): Program {
   const band = BANDS.find((b) => b.id === bandFor(opts.beat))!;
   return {
     id: 'custom',
     beat: opts.beat,
+    noBeat: opts.noBeat || undefined,
     carrier: opts.carrier ?? 200,
     solfeggio: opts.solfeggio,
     background: opts.background,

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { num1 } from '@/lib/format';
 import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
 import { SwipeBack } from '@/components/swipe-back';
@@ -31,7 +32,7 @@ export default function SessionScreen() {
 }
 
 function Session() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const p = usePlayer();
   const [breathing, setBreathing] = useState(false);
@@ -40,6 +41,7 @@ function Session() {
     return (
       <Done
         seconds={p.finishedSeconds}
+        tint={p.finishedColor ?? colors.violet}
         onClose={() => {
           p.clearFinished();
           router.back();
@@ -69,8 +71,8 @@ function Session() {
         <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38 }}>{t(`programs.${p.program.id}.name`)}</T>
         <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
           {p.mode === 'binaural'
-            ? `${t('player.left')} ${left.toFixed(1)} Hz · ${t('player.right')} ${right.toFixed(1)} Hz`
-            : `${p.program.carrier} Hz · ${p.beat.toFixed(1)} Hz ${t('player.isochronic').toLowerCase()}`}
+            ? `${t('player.left')} ${num1(left, i18n.language)} Hz · ${t('player.right')} ${num1(right, i18n.language)} Hz`
+            : `${p.program.carrier} Hz · ${num1(p.beat, i18n.language)} Hz ${t('player.isochronic').toLowerCase()}`}
           {p.solfeggio.length ? ` · ${p.solfeggio.join(' + ')} Hz` : ''}
         </T>
       </View>
@@ -194,7 +196,7 @@ function PulsingOrb({
   tint: string;
   breathing: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
   const [phase, setPhase] = useState(0);
@@ -239,7 +241,7 @@ function PulsingOrb({
         ) : (
           <>
             <T style={{ fontFamily: fonts.bold, fontSize: 48, lineHeight: 52, letterSpacing: -1 }}>
-              {beat < 10 ? beat.toFixed(1) : Math.round(beat)}
+              {beat < 10 ? num1(beat, i18n.language) : Math.round(beat)}
               <T style={{ fontFamily: fonts.medium, fontSize: 20 }}> Hz</T>
             </T>
             <T v="eyebrow" style={{ color: '#EDE9FE', letterSpacing: 2 }}>
@@ -252,15 +254,15 @@ function PulsingOrb({
   );
 }
 
-function Done({ seconds, onClose }: { seconds: number | null; onClose: () => void }) {
+function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string; onClose: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const minutes = Math.max(1, Math.round((seconds ?? 0) / 60));
   return (
     <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' }]}>
-      <Glow color={colors.violetDeep} size={420} opacity={0.45} style={{ top: 40 }} />
+      <Glow color={tint} size={420} opacity={0.45} style={{ top: 40 }} />
       <View style={{ width: 160, height: 160, marginTop: 40 }}>
-        <OrbFill size={160} />
+        <OrbFill size={160} tint={tint} />
       </View>
       <T style={{ fontFamily: fonts.display, fontSize: 40, marginTop: 32 }}>{t('player.done')}</T>
       <T v="body" style={{ color: colors.textSoft, marginTop: 8 }}>

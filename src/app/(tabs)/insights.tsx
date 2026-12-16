@@ -3,20 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { num1 } from '@/lib/format';
 import { Glass, Row, Screen, Segmented, T } from '@/components/ui';
 import { listCheckins, listJournal, listSessions } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { addDays, dayKey } from '@/lib/date';
-import {
-  activeDaySet,
-  averageMood,
-  buildDays,
-  moodByMeditation,
-  streak,
-  topFeelings,
-  totalMinutes,
-  type DayStat,
-} from '@/lib/stats';
+import { activeDaySet, averageMood, buildDays, moodByMeditation, streak, topFeelings, totalMinutes, type DayStat } from '@/lib/stats';
 import { colors, fonts } from '@/theme/tokens';
 
 type Period = 'week' | 'month' | 'year';
@@ -99,13 +91,24 @@ export default function Insights() {
 
       <Row style={{ marginTop: 14 }}>
         <Stat label={t('insights.streak')} value={`${data?.streak ?? 0}`} sub={t('insights.days')} color={colors.ember} />
-        <Stat label={t('insights.minutes')} value={`${data?.minutes ?? 0}`} sub={`${data?.sessions ?? 0} ${t('insights.sessions')}`} color={colors.violet} />
-        <Stat label={t('insights.avgMood')} value={data?.avg != null ? data.avg.toFixed(1) : '–'} sub="/ 5" color={colors.pink} />
+        <Stat
+          label={t('insights.minutes')}
+          value={`${data?.minutes ?? 0}`}
+          sub={`${data?.sessions ?? 0} ${t('insights.sessions')}`}
+          color={colors.violet}
+        />
+        <Stat label={t('insights.avgMood')} value={data?.avg != null ? num1(data.avg, i18n.language) : '–'} sub="/ 5" color={colors.pink} />
       </Row>
 
       <Glass style={{ marginTop: 12 }}>
         <T v="eyebrow">{t('insights.mood')}</T>
-        {hasMood ? <MoodChart points={points} width={chartW} /> : <T v="small" style={{ marginTop: 12 }}>{t('insights.noData')}</T>}
+        {hasMood ? (
+          <MoodChart points={points} width={chartW} />
+        ) : (
+          <T v="small" style={{ marginTop: 12 }}>
+            {t('insights.noData')}
+          </T>
+        )}
       </Glass>
 
       <Glass style={{ marginTop: 10 }}>
@@ -116,7 +119,10 @@ export default function Insights() {
       <Glass style={{ marginTop: 10 }}>
         {data?.effect.with != null && data.effect.without != null ? (
           <T style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 26 }}>
-            {t('insights.meditationEffect', { with: data.effect.with.toFixed(1), without: data.effect.without.toFixed(1) })}
+            {t('insights.meditationEffect', {
+              with: num1(data.effect.with, i18n.language),
+              without: num1(data.effect.without, i18n.language),
+            })}
           </T>
         ) : (
           <T v="body" style={{ color: colors.textSoft }}>
@@ -200,8 +206,7 @@ function MoodChart({ points, width }: { points: Point[]; width: number }) {
         </Defs>
         {area ? <Path d={area} fill="url(#moodFill)" /> : null}
         {d ? <Path d={d} stroke="url(#moodLine)" strokeWidth={3} fill="none" strokeLinecap="round" /> : null}
-        {points.length <= 31 &&
-          valid.map((c, i) => <Circle key={i} cx={c.x} cy={c.y} r={3.5} fill={colors.text} />)}
+        {points.length <= 31 && valid.map((c, i) => <Circle key={i} cx={c.x} cy={c.y} r={3.5} fill={colors.text} />)}
       </Svg>
       {showLabels && <Labels points={points} width={width} />}
     </View>

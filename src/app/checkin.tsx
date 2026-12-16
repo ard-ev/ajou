@@ -38,7 +38,7 @@ function Checkin() {
   const [sleep, setSleep] = useState<number | null>(null);
   const [stress, setStress] = useState<number | null>(null);
   const [text, setText] = useState('');
-  const prompt = dailyPrompt(dayOfYear());
+  const prompt = dailyPrompt(dayOfYear(), i18n.language);
   const date = new Date().toLocaleDateString(i18n.language, { weekday: 'short', month: 'short', day: 'numeric' });
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => {

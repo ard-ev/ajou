@@ -49,7 +49,27 @@
         }
       ],
       "expo-secure-store",
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "de",
+              "es",
+              "it",
+              "fr"
+            ],
+            "android": [
+              "en",
+              "de",
+              "es",
+              "it",
+              "fr"
+            ]
+          }
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -78,6 +98,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#07070C"
+    "backgroundColor": "#07070C",
+    "locales": {
+      "de": "./locales/de.json",
+      "es": "./locales/es.json",
+      "it": "./locales/it.json",
+      "fr": "./locales/fr.json"
+    }
   }
 }

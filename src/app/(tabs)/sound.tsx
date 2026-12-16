@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
+import { num, num1 } from '@/lib/format';
 import { usePlayer } from '@/audio/player';
 import {
   BACKGROUNDS,
@@ -29,7 +30,7 @@ import { colors, fonts } from '@/theme/tokens';
 type Category = Program['category'] | 'all';
 const CATEGORIES: Category[] = ['all', 'chakra', 'sleep', 'meditate', 'manifest', 'focus'];
 
-type MixConfig = { beat: number; solfeggio: number[]; background: BackgroundId; minutes: number };
+type MixConfig = { beat: number; noBeat?: boolean; solfeggio: number[]; background: BackgroundId; minutes: number };
 
 /** Saved mixes are data: parse defensively and only accept known values. */
 function parseMix(raw: string): MixConfig | null {
@@ -39,18 +40,19 @@ function parseMix(raw: string): MixConfig | null {
     if (!BACKGROUNDS.includes(c.background as BackgroundId)) return null;
     const solfeggio = Array.isArray(c.solfeggio) ? c.solfeggio.filter((x) => (SOLFEGGIO as readonly number[]).includes(x)).slice(0, 3) : [];
     const minutes = (TIMER_OPTIONS as readonly number[]).includes(c.minutes as number) ? (c.minutes as number) : 10;
-    return { beat: c.beat, solfeggio, background: c.background as BackgroundId, minutes };
+    return { beat: c.beat, noBeat: c.noBeat === true, solfeggio, background: c.background as BackgroundId, minutes };
   } catch {
     return null;
   }
 }
 
 export default function Sound() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const player = usePlayer();
   const [cat, setCat] = useState<Category>('all');
   const [band, setBand] = useState<BandId>('theta');
   const [beat, setBeat] = useState(6);
+  const [beatOn, setBeatOn] = useState(true);
   const [solf, setSolf] = useState<number[]>([]);
   const [bg, setBg] = useState<BackgroundId>('rain');
   const [minutes, setMinutes] = useState(10);
@@ -67,11 +69,13 @@ export default function Sound() {
     router.push('/session');
   };
 
+  // nothing to hear: no waves, no tones, no background
+  const silent = !beatOn && solf.length === 0 && bg === 'none';
   const startMix = (cfg: MixConfig) => startProgram(customProgram(cfg), cfg.minutes);
 
   const saveMix = async () => {
     if (!name.trim()) return;
-    await addMix(name.trim(), { beat, solfeggio: solf, background: bg, minutes } satisfies MixConfig);
+    await addMix(name.trim(), { beat, noBeat: !beatOn, solfeggio: solf, background: bg, minutes } satisfies MixConfig);
     setName('');
     setNaming(false);
   };
@@ -123,7 +127,7 @@ export default function Sound() {
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <T v="label" style={{ color: p.color }}>
-                      {p.beatEnd ? `${p.beat}→${p.beatEnd}` : p.beat} Hz
+                      {p.beatEnd ? `${num(p.beat, i18n.language)}→${num(p.beatEnd, i18n.language)}` : num(p.beat, i18n.language)} Hz
                     </T>
                     <T v="small" style={{ fontSize: 12 }}>
                       {p.minutes} {t('common.min')}
@@ -144,45 +148,56 @@ export default function Sound() {
         <MixStep
           n={1}
           title={t('sound.waves')}
-          summary={`${t(`bands.${band}.name`)} · ${beat < 10 ? beat.toFixed(1) : Math.round(beat)} Hz`}
-          color={bandDef.color}
+          summary={beatOn ? `${t(`bands.${band}.name`)} · ${beat < 10 ? num1(beat, i18n.language) : Math.round(beat)} Hz` : t('sound.none')}
+          color={beatOn ? bandDef.color : colors.textMuted}
           open={step === 1}
           onToggle={() => setStep(step === 1 ? 0 : 1)}>
           <View style={styles.wrap}>
+            <Chip label={t('sound.none')} selected={!beatOn} color={colors.textSoft} onPress={() => setBeatOn(false)} />
             {BANDS.map((b) => (
               <Chip
                 key={b.id}
                 label={t(`bands.${b.id}.name`)}
-                selected={band === b.id}
+                selected={beatOn && band === b.id}
                 color={b.color}
                 onPress={() => {
+                  setBeatOn(true);
                   setBand(b.id);
                   setBeat(b.default);
                 }}
               />
             ))}
           </View>
-          <View style={{ marginTop: 10 }}>
-            <LiveWave hz={beat} color={bandDef.color} />
-          </View>
-          <Row style={{ marginTop: 4, justifyContent: 'space-between' }}>
-            <T style={{ fontFamily: fonts.bold, fontSize: 28, color: bandDef.color }}>
-              {beat < 10 ? beat.toFixed(1) : Math.round(beat)} Hz
+          {!beatOn && (
+            <T v="small" style={{ marginTop: 10 }}>
+              {t('sound.noWavesHint')}
             </T>
-            <T v="small">{t(`bands.${band}.use`)}</T>
-          </Row>
-          <Slider
-            style={{ height: 36 }}
-            minimumValue={bandDef.min}
-            maximumValue={bandDef.max}
-            step={bandDef.max > 20 ? 1 : 0.1}
-            value={beat}
-            onValueChange={setBeat}
-            minimumTrackTintColor={bandDef.color}
-            maximumTrackTintColor="rgba(255,255,255,0.15)"
-            thumbTintColor={colors.text}
-            accessibilityLabel={t('sound.beat')}
-          />
+          )}
+          {beatOn && (
+            <>
+              <View style={{ marginTop: 10 }}>
+                <LiveWave hz={beat} color={bandDef.color} />
+              </View>
+              <Row style={{ marginTop: 4, justifyContent: 'space-between' }}>
+                <T style={{ fontFamily: fonts.bold, fontSize: 28, color: bandDef.color }}>
+                  {beat < 10 ? num1(beat, i18n.language) : Math.round(beat)} Hz
+                </T>
+                <T v="small">{t(`bands.${band}.use`)}</T>
+              </Row>
+              <Slider
+                style={{ height: 36 }}
+                minimumValue={bandDef.min}
+                maximumValue={bandDef.max}
+                step={bandDef.max > 20 ? 1 : 0.1}
+                value={beat}
+                onValueChange={setBeat}
+                minimumTrackTintColor={bandDef.color}
+                maximumTrackTintColor="rgba(255,255,255,0.15)"
+                thumbTintColor={colors.text}
+                accessibilityLabel={t('sound.beat')}
+              />
+            </>
+          )}
         </MixStep>
 
         <MixStep
@@ -241,7 +256,8 @@ export default function Sound() {
             style={{ flex: 1 }}
             tone="gradient"
             label={t('sound.start')}
-            onPress={() => startMix({ beat, solfeggio: solf, background: bg, minutes })}
+            disabled={silent}
+            onPress={() => startMix({ beat, noBeat: !beatOn, solfeggio: solf, background: bg, minutes })}
           />
           <PillButton tone="glass" label={t('sound.saveMix')} onPress={() => setNaming(true)} />
         </Row>
@@ -278,7 +294,8 @@ export default function Sound() {
                     {m.name}
                   </T>
                   <T v="small">
-                    {cfg.beat.toFixed(1)} Hz · {t(`backgrounds.${cfg.background}`)}
+                    {cfg.noBeat ? '' : `${num1(cfg.beat, i18n.language)} Hz · `}
+                    {t(`backgrounds.${cfg.background}`)}
                     {cfg.solfeggio.length ? ` · ${cfg.solfeggio.join('+')} Hz` : ''}
                   </T>
                 </Pressable>

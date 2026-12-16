@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import type { BeatMode } from '@/audio/engine';
+import { MonthDayPicker } from '@/components/month-day-picker';
 import { Chip, Glass, IconButton, Row, Screen, Segmented, SectionHeader, T } from '@/components/ui';
 import { wipeAll } from '@/db/wipe';
 import { notifyChanged } from '@/db/repo';
 import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '@/i18n';
 import { useSettings, type NotificationPrefs } from '@/lib/settings';
-import { ensurePermission } from '@/notifications/schedule';
+import { ensurePermission, monthlyDates } from '@/notifications/schedule';
+import { formatClock, uses24h } from '@/lib/clock';
 import { colors } from '@/theme/tokens';
 
 export default function You() {
@@ -33,12 +35,15 @@ export default function You() {
     wd,
     label: new Date(2024, 0, 6 + wd).toLocaleDateString(i18n.language, { weekday: 'short' }),
   }));
-  const monthDays = [...Array.from({ length: 28 }, (_, i) => i + 1), -1];
-  const stepDay = (dir: 1 | -1) => {
-    const i = monthDays.indexOf(n.monthlyDay);
-    setNotif({ monthlyDay: monthDays[(i + dir + monthDays.length) % monthDays.length] });
-  };
-  const dayLabel = (d: number) => (d === -1 ? t('settings.notifLastDay') : `${d}.`);
+  const [nextAt] = monthlyDates(n.monthlyDay, n.monthlyHour, n.monthlyMinute, 1);
+  const nextMonthly = nextAt?.toLocaleString(i18n.language, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: !uses24h(),
+  });
 
   const deleteEverything = () => {
     const go = async () => {
@@ -131,24 +136,11 @@ export default function You() {
         <Toggle label={t('settings.monthly')} value={n.monthly} onChange={(v) => setNotif({ monthly: v })} />
         {n.monthly && (
           <>
-            <Row gap={8}>
-              <Chip
-                label={t('settings.notifFirstDay')}
-                selected={n.monthlyDay === 1}
-                color={colors.violet}
-                onPress={() => setNotif({ monthlyDay: 1 })}
-              />
-              <Chip label="15." selected={n.monthlyDay === 15} color={colors.violet} onPress={() => setNotif({ monthlyDay: 15 })} />
-              <Chip
-                label={t('settings.notifLastDay')}
-                selected={n.monthlyDay === -1}
-                color={colors.violet}
-                onPress={() => setNotif({ monthlyDay: -1 })}
-              />
-            </Row>
-            <SubRow label={t('settings.notifDayOfMonth')}>
-              <Stepper value={dayLabel(n.monthlyDay)} onMinus={() => stepDay(-1)} onPlus={() => stepDay(1)} />
-            </SubRow>
+            <T v="eyebrow" style={{ marginTop: 4 }}>
+              {t('settings.notifDayOfMonth')}
+            </T>
+            <MonthDayPicker value={n.monthlyDay} onChange={(d) => setNotif({ monthlyDay: d })} lastDayLabel={t('settings.notifLastDay')} />
+            {n.monthlyDay > 28 && <T v="small">{t('settings.notifShortMonths')}</T>}
             <SubRow label={t('settings.notifTime')}>
               <TimeStepper
                 hour={n.monthlyHour}
@@ -156,6 +148,9 @@ export default function You() {
                 onChange={(h, m) => setNotif({ monthlyHour: h, monthlyMinute: m })}
               />
             </SubRow>
+            <T v="small" style={{ color: colors.violetSoft }}>
+              {t('settings.notifNext', { date: nextMonthly })}
+            </T>
           </>
         )}
         <Divider />
@@ -292,7 +287,7 @@ function TimeStepper({
     else total = (total + 1440) % 1440;
     onChange(Math.floor(total / 60), total % 60);
   };
-  const label = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  const label = formatClock(hour, minute);
   return <Stepper value={label} onMinus={() => shift(-step)} onPlus={() => shift(step)} />;
 }
 
