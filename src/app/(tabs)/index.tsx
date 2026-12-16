@@ -7,7 +7,7 @@ import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { num } from '@/lib/format';
 import { usePlayer } from '@/audio/player';
-import { getProgram, PROGRAMS } from '@/audio/programs';
+import { getProgram, PROGRAMS, todaysProgram } from '@/audio/programs';
 import { DriftGlow } from '@/components/glow';
 import { HScroll } from '@/components/h-scroll';
 import { LiquidSurface } from '@/components/liquid';
@@ -51,10 +51,6 @@ function suggestions(mood: number | null, exclude: string) {
 }
 
 /** Today's program rotates through the non-sleep programs. */
-function todaysProgram() {
-  const pool = PROGRAMS.filter((p) => p.category !== 'sleep' && p.minutes <= 20);
-  return pool[dayOfYear() % pool.length];
-}
 
 export default function Home() {
   const { t, i18n } = useTranslation();
@@ -109,10 +105,11 @@ export default function Home() {
       </T>
 
       <Split
+        stretch
         left={
           <>
-            <TiltView style={styles.heroWrap}>
-              <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
+            <TiltView style={[styles.heroWrap, layout.wide && styles.fill]}>
+              <LiquidSurface style={[styles.hero, layout.wide && styles.fill]} tint="rgba(20,16,34,0.6)">
                 <Parallax depth={18} style={StyleSheet.absoluteFill}>
                   <DriftGlow
                     color={colors.violetDeep}
@@ -126,10 +123,14 @@ export default function Home() {
                 <Parallax depth={32} style={StyleSheet.absoluteFill}>
                   <DriftGlow color={colors.mint} size={200} opacity={0.5} range={50} duration={10500} style={{ right: -10, top: 30 }} />
                 </Parallax>
-                <View style={{ padding: 20, gap: 16 }}>
+                <View style={[{ padding: layout.wide ? 24 : 20, gap: 16 }, layout.wide && styles.heroFill]}>
                   <View>
                     <T v="eyebrow">{t('home.todays')}</T>
-                    <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>
+                    <T
+                      style={[
+                        { fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 },
+                        layout.wide && styles.heroTitleWide,
+                      ]}>
                       {t(`programs.${today.id}.name`)}
                     </T>
                     <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
@@ -302,6 +303,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   heroWrap: { marginTop: 18 },
+  // unfolded / tablet: the hero fills the height of the right column instead of leaving empty space below
+  fill: { flex: 1 },
+  heroFill: { flex: 1, justifyContent: 'space-between' },
+  heroTitleWide: { fontSize: 44, lineHeight: 46 },
   suggest: { width: 168, height: 178, borderRadius: 24, borderWidth: 1, padding: 14 },
   suggestDot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   suggestPlay: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

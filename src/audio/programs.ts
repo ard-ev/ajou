@@ -1,3 +1,4 @@
+import { dayOfYear } from '@/lib/date';
 /**
  * Sound programs are pure numbers: no audio files are shipped.
  * New programs can be added here and shipped with an update.
@@ -171,6 +172,12 @@ export const PROGRAMS: Program[] = [
     category: 'chakra',
   },
 ];
+
+/** The "frequency of the day" on Home and in the widgets. */
+export function todaysProgram(day = dayOfYear()): Program {
+  const pool = PROGRAMS.filter((p) => p.category !== 'sleep' && p.minutes <= 20);
+  return pool[day % pool.length];
+}
 
 export function getProgram(id: string): Program | undefined {
   return PROGRAMS.find((p) => p.id === id);

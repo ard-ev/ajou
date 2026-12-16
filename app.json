@@ -92,7 +92,61 @@
           ]
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.app.aujou",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "AujouStreak",
+              "displayName": "Aujou Streak",
+              "description": "Your streak and today's frequency.",
+              "supportedFamilies": [
+                "systemSmall"
+              ],
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none"
+              }
+            },
+            {
+              "name": "AujouVibe",
+              "displayName": "Aujou Vibe check",
+              "description": "Log your mood in one tap and start today's sound.",
+              "supportedFamilies": [
+                "systemMedium"
+              ],
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              }
+            },
+            {
+              "name": "AujouWeek",
+              "displayName": "Aujou Week",
+              "description": "Your mood over the last 7 days.",
+              "supportedFamilies": [
+                "systemLarge"
+              ],
+              "android": {
+                "minWidth": 250,
+                "minHeight": 250,
+                "targetCellWidth": 4,
+                "targetCellHeight": 4,
+                "resizeMode": "both"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

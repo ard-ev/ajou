@@ -22,7 +22,7 @@ import { colors, fonts, moodColors } from '@/theme/tokens';
 
 export default function Journal() {
   const { t, i18n } = useTranslation();
-  const { columns } = useLayout();
+  const { columns, rail, railSpace, width } = useLayout();
   const { prefs } = useSettings();
   const insets = useSafeAreaInsets();
   const player = usePlayer();
@@ -61,7 +61,11 @@ export default function Journal() {
   }
 
   // Tab bar: 68 high, sits max(inset,12)+8 above the bottom; mini player (56 + 8 gap) on top while a session runs.
-  const fabBottom = Math.max(insets.bottom, 12) + 8 + 68 + (player.program ? 64 : 0) + 14;
+  const fabBottom = rail
+    ? Math.max(insets.bottom, 12) + (player.program ? 72 : 0) + 8
+    : Math.max(insets.bottom, 12) + 8 + 68 + (player.program ? 64 : 0) + 14;
+  // with the side rail, centre the button in the content area instead of the whole screen
+  const fabShift = rail ? { alignSelf: 'auto' as const, left: (width - railSpace) / 2 - 32 } : null;
 
   return (
     <View style={{ flex: 1 }}>
@@ -139,7 +143,9 @@ export default function Journal() {
         </Animated.View>
       )}
       {menu && (
-        <View pointerEvents="box-none" style={[styles.dial, { bottom: fabBottom + 78 }]}>
+        <View
+          pointerEvents="box-none"
+          style={[styles.dial, { bottom: fabBottom + 78 }, rail && { alignSelf: 'auto', left: 0, right: railSpace, alignItems: 'center' }]}>
           <Animated.View entering={FadeInDown.springify().damping(15)} exiting={FadeOutDown.duration(120)}>
             <Squish style={styles.dialItem} onPress={() => open('vibe')} accessibilityLabel={t('journal.addVibe')}>
               <View style={[styles.dialIcon, { backgroundColor: colors.violet }]}>
@@ -177,7 +183,7 @@ export default function Journal() {
         accessibilityLabel={menu ? t('common.close') : t('journal.new')}
         accessibilityState={{ expanded: menu }}
         onPress={() => setMenu((m) => !m)}
-        style={[styles.fab, { bottom: fabBottom }]}>
+        style={[styles.fab, { bottom: fabBottom }, fabShift]}>
         <Animated.View style={plusStyle}>
           <IconPlus size={28} />
         </Animated.View>

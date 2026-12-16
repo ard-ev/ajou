@@ -7,6 +7,7 @@ import { IconChart, IconHome, IconJournal, IconUser, IconWave } from '@/componen
 import { LiquidSurface } from '@/components/liquid';
 import { MiniPlayer } from '@/components/mini-player';
 import { T } from '@/components/ui';
+import { useLayout } from '@/lib/layout';
 import { colors } from '@/theme/tokens';
 
 const ICONS = { index: IconHome, sound: IconWave, journal: IconJournal, insights: IconChart, you: IconUser } as const;
@@ -23,8 +24,50 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   // on unfolded foldables and tablets the bar stays phone-sized and centred instead of stretching edge to edge
   const { width } = useWindowDimensions();
+  const { rail, railSpace, contentMax } = useLayout();
   const side = Math.max(16, (width - 560) / 2);
   const { t } = useTranslation();
+  if (rail) {
+    // landscape on a wide screen: vertical rail at the right edge, mini player floats over the content's bottom
+    const content = width - railSpace;
+    const mpWidth = Math.min(440, content - 32, contentMax);
+    return (
+      <>
+        <View
+          pointerEvents="box-none"
+          style={[styles.miniWrap, { bottom: Math.max(insets.bottom, 12), left: (content - mpWidth) / 2, width: mpWidth }]}>
+          <MiniPlayer />
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={[styles.railWrap, { right: Math.max(insets.right, 12), top: insets.top, bottom: insets.bottom }]}>
+          <LiquidSurface intensity={60} style={styles.rail}>
+            {state.routes.map((route, index) => {
+              const focused = state.index === index;
+              const name = route.name as keyof typeof ICONS;
+              const Icon = ICONS[name];
+              if (!Icon) return null;
+              return (
+                <Pressable
+                  key={route.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
+                  onPress={() => {
+                    if (!focused) navigateToTab(route.key);
+                  }}
+                  style={styles.railItem}>
+                  <Icon color={focused ? colors.violet : colors.textMuted} />
+                  <T v="small" numberOfLines={1} style={{ fontSize: 10, color: focused ? colors.text : colors.textMuted, marginTop: 3 }}>
+                    {t(LABEL_KEYS[name])}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </LiquidSurface>
+        </View>
+      </>
+    );
+  }
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 8, left: side, right: side }]}>
       <MiniPlayer />
@@ -77,4 +120,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
+  miniWrap: { position: 'absolute' },
+  railWrap: { position: 'absolute', width: 76, justifyContent: 'center' },
+  rail: { width: 76, borderRadius: 38, paddingVertical: 10, alignItems: 'center' },
+  railItem: { width: 76, height: 62, alignItems: 'center', justifyContent: 'center' },
 });

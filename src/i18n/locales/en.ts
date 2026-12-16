@@ -237,6 +237,11 @@ const en = {
     body: 'Aujou plays tones and beats for relaxation. It is not a medical device and does not treat anything. If you have epilepsy, a pacemaker or a heart condition, talk to a doctor first. Do not listen while driving. Keep the volume low.',
     ok: 'Got it',
   },
+  widgets: {
+    streak: 'days in a row',
+    week: 'Your week',
+    minutes: 'min this week',
+  },
   notif: {
     reminderTitle: 'Time for your vibe check',
     reminderBody: '30 seconds. How are you, really?',
