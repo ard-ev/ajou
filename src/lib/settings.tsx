@@ -9,8 +9,18 @@ export type NotificationPrefs = {
   reminderHour: number;
   reminderMinute: number;
   weekly: boolean;
+  /** 1 = Sunday … 7 = Saturday (expo-notifications weekday). */
+  weeklyDay: number;
+  weeklyHour: number;
+  weeklyMinute: number;
   monthly: boolean;
+  /** 1–28, or -1 for the last day of the month. */
+  monthlyDay: number;
+  monthlyHour: number;
+  monthlyMinute: number;
   streak: boolean;
+  streakHour: number;
+  streakMinute: number;
 };
 
 export type Prefs = {
@@ -37,8 +47,16 @@ export const DEFAULT_PREFS: Prefs = {
     reminderHour: 20,
     reminderMinute: 0,
     weekly: true,
+    weeklyDay: 1,
+    weeklyHour: 19,
+    weeklyMinute: 0,
     monthly: true,
+    monthlyDay: 1,
+    monthlyHour: 18,
+    monthlyMinute: 0,
     streak: false,
+    streakHour: 21,
+    streakMinute: 0,
   },
 };
 

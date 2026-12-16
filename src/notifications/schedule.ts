@@ -62,28 +62,26 @@ export async function rescheduleAll(prefs: NotificationPrefs, activeToday: boole
       content: { title: t('notif.weeklyTitle'), body: t('notif.weeklyBody'), data: { url: '/insights' } },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-        weekday: 1, // Sunday
-        hour: 19,
-        minute: 0,
+        weekday: prefs.weeklyDay,
+        hour: prefs.weeklyHour,
+        minute: prefs.weeklyMinute,
         channelId: CHANNEL,
       },
     });
   }
   if (prefs.monthly) {
-    await Notifications.scheduleNotificationAsync({
-      content: { title: t('notif.monthlyTitle'), body: t('notif.monthlyBody'), data: { url: '/insights' } },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.MONTHLY,
-        day: 1,
-        hour: 18,
-        minute: 0,
-        channelId: CHANNEL,
-      },
-    });
+    // Explicit dates for the next 12 months, so "last day of the month" works in every month.
+    // The schedule is rebuilt on every app start, so it never runs out.
+    for (const at of monthlyDates(prefs.monthlyDay, prefs.monthlyHour, prefs.monthlyMinute, 12)) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: t('notif.monthlyTitle'), body: t('notif.monthlyBody'), data: { url: '/insights' } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+      });
+    }
   }
   if (prefs.streak && !activeToday) {
     const at = new Date();
-    at.setHours(21, 0, 0, 0);
+    at.setHours(prefs.streakHour, prefs.streakMinute, 0, 0);
     if (at.getTime() > Date.now()) {
       await Notifications.scheduleNotificationAsync({
         identifier: STREAK_ID,
@@ -93,6 +91,19 @@ export async function rescheduleAll(prefs: NotificationPrefs, activeToday: boole
     }
   }
   return true;
+}
+
+/** The next `count` monthly dates on `day` (1–28, or -1 = last day of the month), from now on. */
+export function monthlyDates(day: number, hour: number, minute: number, count: number, from = new Date()): Date[] {
+  const out: Date[] = [];
+  for (let m = 0; out.length < count && m < count + 1; m++) {
+    const y = from.getFullYear();
+    const mo = from.getMonth() + m;
+    const d = day === -1 ? new Date(y, mo + 1, 0).getDate() : Math.min(Math.max(1, day), 28);
+    const at = new Date(y, mo, d, hour, minute, 0, 0);
+    if (at.getTime() > from.getTime()) out.push(at);
+  }
+  return out;
 }
 
 /** Called after any activity: the streak alert for today is no longer needed. */

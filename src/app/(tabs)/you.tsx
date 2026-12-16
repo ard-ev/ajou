@@ -14,7 +14,7 @@ import { ensurePermission } from '@/notifications/schedule';
 import { colors } from '@/theme/tokens';
 
 export default function You() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { prefs, update, reload } = useSettings();
   const n = prefs.notifications;
 
@@ -28,10 +28,17 @@ export default function You() {
     await update({ notifications: next });
   };
 
-  const shiftTime = (deltaMin: number) => {
-    const total = (n.reminderHour * 60 + n.reminderMinute + deltaMin + 1440) % 1440;
-    setNotif({ reminderHour: Math.floor(total / 60), reminderMinute: total % 60 });
+  // Mon … Sun in the user's language; values are expo weekdays (1 = Sunday).
+  const weekdays = [2, 3, 4, 5, 6, 7, 1].map((wd) => ({
+    wd,
+    label: new Date(2024, 0, 6 + wd).toLocaleDateString(i18n.language, { weekday: 'short' }),
+  }));
+  const monthDays = [...Array.from({ length: 28 }, (_, i) => i + 1), -1];
+  const stepDay = (dir: 1 | -1) => {
+    const i = monthDays.indexOf(n.monthlyDay);
+    setNotif({ monthlyDay: monthDays[(i + dir + monthDays.length) % monthDays.length] });
   };
+  const dayLabel = (d: number) => (d === -1 ? t('settings.notifLastDay') : `${d}.`);
 
   const deleteEverything = () => {
     const go = async () => {
@@ -66,7 +73,12 @@ export default function You() {
 
       <SectionHeader title={t('settings.sound')} />
       <Glass style={{ gap: 14 }}>
-        <Toggle label={t('settings.autoMode')} hint={t('settings.autoModeHint')} value={prefs.autoMode} onChange={(v) => update({ autoMode: v })} />
+        <Toggle
+          label={t('settings.autoMode')}
+          hint={t('settings.autoModeHint')}
+          value={prefs.autoMode}
+          onChange={(v) => update({ autoMode: v })}
+        />
         {!prefs.autoMode && (
           <View style={{ gap: 8 }}>
             <T v="small">{t('settings.defaultMode')}</T>
@@ -87,24 +99,85 @@ export default function You() {
       <Glass style={{ gap: 14 }}>
         <Toggle label={t('settings.reminder')} value={n.reminder} onChange={(v) => setNotif({ reminder: v })} />
         {n.reminder && (
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T v="small">{t('settings.reminderTime')}</T>
-            <Row gap={8}>
-              <IconButton size={36} accessibilityLabel="-15 min" onPress={() => shiftTime(-15)}>
-                <T v="label">−</T>
-              </IconButton>
-              <T v="number" style={{ fontSize: 22, minWidth: 70, textAlign: 'center' }}>
-                {String(n.reminderHour).padStart(2, '0')}:{String(n.reminderMinute).padStart(2, '0')}
-              </T>
-              <IconButton size={36} accessibilityLabel="+15 min" onPress={() => shiftTime(15)}>
-                <T v="label">+</T>
-              </IconButton>
-            </Row>
-          </Row>
+          <SubRow label={t('settings.reminderTime')}>
+            <TimeStepper
+              hour={n.reminderHour}
+              minute={n.reminderMinute}
+              onChange={(h, m) => setNotif({ reminderHour: h, reminderMinute: m })}
+            />
+          </SubRow>
         )}
+        <Divider />
         <Toggle label={t('settings.weekly')} value={n.weekly} onChange={(v) => setNotif({ weekly: v })} />
+        {n.weekly && (
+          <>
+            <View style={styles.dayRow}>
+              {weekdays.map((d) => (
+                <Chip
+                  key={d.wd}
+                  label={d.label}
+                  selected={n.weeklyDay === d.wd}
+                  color={colors.violet}
+                  onPress={() => setNotif({ weeklyDay: d.wd })}
+                />
+              ))}
+            </View>
+            <SubRow label={t('settings.notifTime')}>
+              <TimeStepper hour={n.weeklyHour} minute={n.weeklyMinute} onChange={(h, m) => setNotif({ weeklyHour: h, weeklyMinute: m })} />
+            </SubRow>
+          </>
+        )}
+        <Divider />
         <Toggle label={t('settings.monthly')} value={n.monthly} onChange={(v) => setNotif({ monthly: v })} />
-        <Toggle label={t('settings.streakAlert')} value={n.streak} onChange={(v) => setNotif({ streak: v })} />
+        {n.monthly && (
+          <>
+            <Row gap={8}>
+              <Chip
+                label={t('settings.notifFirstDay')}
+                selected={n.monthlyDay === 1}
+                color={colors.violet}
+                onPress={() => setNotif({ monthlyDay: 1 })}
+              />
+              <Chip label="15." selected={n.monthlyDay === 15} color={colors.violet} onPress={() => setNotif({ monthlyDay: 15 })} />
+              <Chip
+                label={t('settings.notifLastDay')}
+                selected={n.monthlyDay === -1}
+                color={colors.violet}
+                onPress={() => setNotif({ monthlyDay: -1 })}
+              />
+            </Row>
+            <SubRow label={t('settings.notifDayOfMonth')}>
+              <Stepper value={dayLabel(n.monthlyDay)} onMinus={() => stepDay(-1)} onPlus={() => stepDay(1)} />
+            </SubRow>
+            <SubRow label={t('settings.notifTime')}>
+              <TimeStepper
+                hour={n.monthlyHour}
+                minute={n.monthlyMinute}
+                onChange={(h, m) => setNotif({ monthlyHour: h, monthlyMinute: m })}
+              />
+            </SubRow>
+          </>
+        )}
+        <Divider />
+        <Toggle
+          label={t('settings.streakAlert')}
+          hint={t('settings.notifStreakHint')}
+          value={n.streak}
+          onChange={(v) => setNotif({ streak: v })}
+        />
+        {n.streak && (
+          <SubRow label={t('settings.notifTime')}>
+            {/* evening only: it should come late enough to be useful, early enough to still act on it */}
+            <TimeStepper
+              hour={n.streakHour}
+              minute={n.streakMinute}
+              step={30}
+              min={17 * 60}
+              max={23 * 60 + 30}
+              onChange={(h, m) => setNotif({ streakHour: h, streakMinute: m })}
+            />
+          </SubRow>
+        )}
       </Glass>
 
       <SectionHeader title={t('settings.privacy')} />
@@ -136,7 +209,17 @@ export default function You() {
   );
 }
 
-function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }): ReactNode {
+function Toggle({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}): ReactNode {
   return (
     <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
       <View style={{ flex: 1 }}>
@@ -158,7 +241,63 @@ function Toggle({ label, hint, value, onChange }: { label: string; hint?: string
   );
 }
 
+function SubRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Row style={{ justifyContent: 'space-between' }}>
+      <T v="small">{label}</T>
+      {children}
+    </Row>
+  );
+}
+
+function Divider() {
+  return <View style={{ height: 1, backgroundColor: colors.border }} />;
+}
+
+function Stepper({ value, onMinus, onPlus }: { value: string; onMinus: () => void; onPlus: () => void }) {
+  return (
+    <Row gap={8}>
+      <IconButton size={36} accessibilityLabel="−" onPress={onMinus}>
+        <T v="label">−</T>
+      </IconButton>
+      <T v="number" style={{ fontSize: 20, minWidth: 92, textAlign: 'center' }} numberOfLines={1}>
+        {value}
+      </T>
+      <IconButton size={36} accessibilityLabel="+" onPress={onPlus}>
+        <T v="label">+</T>
+      </IconButton>
+    </Row>
+  );
+}
+
+/** HH:MM with − / + buttons; wraps around midnight unless min/max (minutes of day) are given. */
+function TimeStepper({
+  hour,
+  minute,
+  onChange,
+  step = 15,
+  min,
+  max,
+}: {
+  hour: number;
+  minute: number;
+  onChange: (h: number, m: number) => void;
+  step?: number;
+  min?: number;
+  max?: number;
+}) {
+  const shift = (d: number) => {
+    let total = hour * 60 + minute + d;
+    if (min != null && max != null) total = Math.min(max, Math.max(min, total));
+    else total = (total + 1440) % 1440;
+    onChange(Math.floor(total / 60), total % 60);
+  };
+  const label = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  return <Stepper value={label} onMinus={() => shift(-step)} onPlus={() => shift(step)} />;
+}
+
 const styles = StyleSheet.create({
+  dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   danger: {
     height: 48,
