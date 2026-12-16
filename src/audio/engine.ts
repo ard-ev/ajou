@@ -71,6 +71,7 @@ export class AudioEngine {
     await this.stop(0);
     const ctx = new AudioContext();
     this.ctx = ctx;
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
     this.carrier = opts.carrier;
     this.beat = opts.beat;
     this.mode = opts.mode;

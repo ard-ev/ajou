@@ -40,7 +40,7 @@ function useNotificationDeepLinks() {
 
 function Root() {
   const { loaded, prefs } = useSettings();
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     InstrumentSerif_400Regular,
     InstrumentSerif_400Regular_Italic,
     SpaceGrotesk_400Regular,
@@ -50,7 +50,7 @@ function Root() {
   });
   useNotificationDeepLinks();
 
-  const ready = loaded && fontsLoaded;
+  const ready = loaded && (fontsLoaded || fontError != null);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
