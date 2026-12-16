@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
 import { IconClose } from '@/components/icons';
 import { Chip, DotScale, IconButton, PillButton, Row, T } from '@/components/ui';
@@ -12,12 +13,21 @@ import { dailyPrompt } from '@/i18n';
 import { dayOfYear } from '@/lib/date';
 import { success, tap } from '@/lib/haptics';
 import { useSettings } from '@/lib/settings';
+import { MAX_NOTE } from '@/lib/sanitize';
 import { colors, fonts, moodColors } from '@/theme/tokens';
 
 const FEELINGS = ['calm', 'stressed', 'tired', 'grateful', 'anxious', 'hyped', 'sad', 'lonely'] as const;
 const FACTORS = ['school', 'family', 'friends', 'sport', 'weather', 'health', 'social'] as const;
 
-export default function Checkin() {
+export default function CheckinScreen() {
+  return (
+    <SwipeBack>
+      <Checkin />
+    </SwipeBack>
+  );
+}
+
+function Checkin() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { prefs } = useSettings();
@@ -59,7 +69,10 @@ export default function Checkin() {
         </Row>
 
         <T v="display" style={{ marginTop: 16, fontSize: 38 }}>
-          {t('checkin.title1')} <T v="displayItalic" style={{ fontSize: 38, color: colors.pinkSoft }}>{t('checkin.title2')}</T>
+          {t('checkin.title1')}{' '}
+          <T v="displayItalic" style={{ fontSize: 38, color: colors.pinkSoft }}>
+            {t('checkin.title2')}
+          </T>
         </T>
 
         <View style={styles.moods}>
@@ -129,6 +142,7 @@ export default function Checkin() {
           multiline
           value={text}
           onChangeText={setText}
+          maxLength={MAX_NOTE}
           placeholder={t('checkin.placeholder')}
           placeholderTextColor="#8E88AA"
           style={styles.input}

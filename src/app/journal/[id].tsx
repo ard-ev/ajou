@@ -4,45 +4,58 @@ import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
 import { IconClose, IconTrash } from '@/components/icons';
 import { IconButton, PillButton, Row, T } from '@/components/ui';
 import { addJournal, deleteJournal, getJournal, updateJournal, type JournalEntry } from '@/db/repo';
+import { isKnownPrompt } from '@/i18n';
 import { success } from '@/lib/haptics';
+import { MAX_JOURNAL } from '@/lib/sanitize';
 import { useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/theme/tokens';
 
-export default function JournalEditor() {
+export default function JournalEditorScreen() {
+  return (
+    <SwipeBack>
+      <JournalEditor />
+    </SwipeBack>
+  );
+}
+
+function JournalEditor() {
   const { id, prompt: promptParam } = useLocalSearchParams<{ id: string; prompt?: string }>();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { prefs } = useSettings();
   const isNew = id === 'new';
+  const entryId = /^\d+$/.test(id ?? '') ? Number(id) : NaN;
   const [entry, setEntry] = useState<JournalEntry | null>(null);
   const [text, setText] = useState('');
 
   useEffect(() => {
-    if (isNew) return;
-    getJournal(Number(id)).then((e) => {
+    if (isNew || Number.isNaN(entryId)) return;
+    getJournal(entryId).then((e) => {
       setEntry(e);
       setText(e?.body ?? '');
     });
-  }, [id, isNew]);
+  }, [entryId, isNew]);
 
-  const prompt = isNew ? promptParam : entry?.prompt;
+  // a prompt can arrive via a link: only accept the app's own prompts, never arbitrary text
+  const prompt = isNew ? (promptParam && isKnownPrompt(promptParam) ? promptParam : undefined) : entry?.prompt;
   const date = entry ? new Date(entry.created_at) : new Date();
 
   const save = async () => {
     if (!text.trim()) return;
     if (isNew) await addJournal({ body: text.trim(), prompt: prompt ?? null });
-    else await updateJournal(Number(id), text.trim());
+    else if (!Number.isNaN(entryId)) await updateJournal(entryId, text.trim());
     success(prefs.haptics);
     router.back();
   };
 
   const remove = () => {
     const go = async () => {
-      await deleteJournal(Number(id));
+      if (!Number.isNaN(entryId)) await deleteJournal(entryId);
       router.back();
     };
     if (Platform.OS === 'web') return go();
@@ -84,6 +97,7 @@ export default function JournalEditor() {
           autoFocus={isNew}
           value={text}
           onChangeText={setText}
+          maxLength={MAX_JOURNAL}
           placeholder={t('checkin.placeholder')}
           placeholderTextColor="#8E88AA"
           textAlignVertical="top"

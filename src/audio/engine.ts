@@ -1,11 +1,4 @@
-import {
-  AudioBuffer,
-  AudioBufferSourceNode,
-  AudioContext,
-  BiquadFilterNode,
-  GainNode,
-  OscillatorNode,
-} from 'react-native-audio-api';
+import { AudioBuffer, AudioBufferSourceNode, AudioContext, BiquadFilterNode, GainNode, OscillatorNode } from 'react-native-audio-api';
 
 import type { BackgroundId } from './programs';
 
@@ -52,6 +45,8 @@ export class AudioEngine {
   private noiseCache = new Map<string, AudioBuffer>();
 
   private carrier = 200;
+  /** Fundamental of the singing-bowl background; chakra programs tune it to their note. */
+  private bowlRoot = 110;
   private beat = 6;
   private mode: BeatMode = 'binaural';
   private mix: Mix = { beat: 0.7, solfeggio: 0.35, background: 0.4 };
@@ -67,8 +62,10 @@ export class AudioEngine {
     solfeggio: number[];
     background: BackgroundId;
     mix: Mix;
+    bowl?: number;
   }) {
     await this.stop(0);
+    this.bowlRoot = opts.bowl ?? 110;
     const ctx = new AudioContext();
     this.ctx = ctx;
     if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
@@ -224,8 +221,7 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
-    const same =
-      freqs.length === this.solfOscs.length && freqs.every((hz, i) => this.solfOscs[i].hz === hz);
+    const same = freqs.length === this.solfOscs.length && freqs.every((hz, i) => this.solfOscs[i].hz === hz);
     if (same) return;
     // fade old tones out
     for (const s of this.solfOscs) {
@@ -300,7 +296,14 @@ export class AudioEngine {
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const data = new Float32Array(length);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
+      let b0 = 0,
+        b1 = 0,
+        b2 = 0,
+        b3 = 0,
+        b4 = 0,
+        b5 = 0,
+        b6 = 0,
+        last = 0;
       for (let i = 0; i < length; i++) {
         const w = Math.random() * 2 - 1;
         if (color === 'white') {
@@ -339,6 +342,7 @@ export class AudioEngine {
     out.gain.linearRampToValueAtTime(1, now + 3);
     out.connect(this.bgBus);
     const sources: (OscillatorNode | AudioBufferSourceNode)[] = [];
+    const timers: ReturnType<typeof setInterval>[] = [];
 
     const noiseSource = (color: 'white' | 'pink' | 'brown', filter?: { type: BiquadFilterNode['type']; hz: number; q?: number }) => {
       const src = ctx.createBufferSource();
@@ -426,14 +430,68 @@ export class AudioEngine {
         g.connect(out);
         break;
       }
-      case 'bowls':
-        drone([[110, 0.18], [110 * 2.76, 0.08], [110 * 5.4, 0.04], [111.5, 0.12]], 0.06);
+      case 'bowls': {
+        // Singing bowl: inharmonic partials (measured ratios of hand-hammered bowls ≈ 1 : 2.71 : 5.15 : 8.4),
+        // each paired with a twin a fraction of a Hz away, which gives the slow "wah-wah" beating of a real bowl.
+        const f = this.bowlRoot;
+        drone(
+          [
+            [f, 0.14],
+            [f + 0.7, 0.1],
+            [f * 2.71, 0.06],
+            [f * 2.71 + 1.1, 0.04],
+            [f * 5.15, 0.02],
+          ],
+          0.05,
+        );
+        const strike = () => {
+          const t = ctx.currentTime;
+          [
+            [1, 0.3, 14],
+            [2.71, 0.16, 10],
+            [5.15, 0.07, 6],
+            [8.4, 0.03, 3.5],
+          ].forEach(([ratio, amp, decay]) => {
+            for (const detune of [0, 0.6 + ratio * 0.3]) {
+              const osc = ctx.createOscillator();
+              osc.frequency.value = f * ratio + detune;
+              const g = ctx.createGain();
+              g.gain.setValueAtTime(0, t);
+              g.gain.linearRampToValueAtTime(amp / 2, t + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+              osc.connect(g);
+              g.connect(out);
+              osc.start(t);
+              osc.stop(t + decay + 0.1);
+            }
+          });
+        };
+        strike();
+        timers.push(setInterval(strike, 12000));
         break;
+      }
       case 'pad':
-        drone([[130.81, 0.14], [196, 0.1], [261.63, 0.08], [329.63, 0.05], [131.6, 0.1]], 0.08);
+        drone(
+          [
+            [130.81, 0.14],
+            [196, 0.1],
+            [261.63, 0.08],
+            [329.63, 0.05],
+            [131.6, 0.1],
+          ],
+          0.08,
+        );
         break;
       case 'bells':
-        drone([[523.25, 0.05], [523.25 * 2.4, 0.025], [659.25, 0.04], [784, 0.03]], 0.2);
+        drone(
+          [
+            [523.25, 0.05],
+            [523.25 * 2.4, 0.025],
+            [659.25, 0.04],
+            [784, 0.03],
+          ],
+          0.2,
+        );
         break;
       default:
         break;
@@ -441,6 +499,7 @@ export class AudioEngine {
 
     return {
       stop: () => {
+        timers.forEach(clearInterval);
         const t = ctx.currentTime;
         out.gain.cancelScheduledValues(t);
         out.gain.setValueAtTime(out.gain.value, t);

@@ -5,19 +5,7 @@
 
 export type BandId = 'delta' | 'theta' | 'alpha' | 'beta' | 'gamma';
 
-export type BackgroundId =
-  | 'none'
-  | 'white'
-  | 'pink'
-  | 'brown'
-  | 'rain'
-  | 'ocean'
-  | 'forest'
-  | 'cafe'
-  | 'night'
-  | 'bowls'
-  | 'pad'
-  | 'bells';
+export type BackgroundId = 'none' | 'white' | 'pink' | 'brown' | 'rain' | 'ocean' | 'forest' | 'cafe' | 'night' | 'bowls' | 'pad' | 'bells';
 
 export type Band = {
   id: BandId;
@@ -74,32 +62,99 @@ export type Program = {
   /** Minutes; 0 means endless. */
   minutes: number;
   color: string;
-  category: 'sleep' | 'meditate' | 'manifest' | 'focus';
+  category: 'sleep' | 'meditate' | 'manifest' | 'focus' | 'chakra';
+  /** Singing-bowl note in Hz when the background is 'bowls'. */
+  bowl?: number;
 };
+
+/** Root to crown. Note = singing-bowl / carrier pitch (C3 to B3), beat rises from deep to light theta. */
+export const CHAKRAS = [
+  { id: 'root', solfeggio: 396, note: 130.81, beat: 3.5, color: '#EF4444' },
+  { id: 'sacral', solfeggio: 417, note: 146.83, beat: 4.5, color: '#F97316' },
+  { id: 'solar', solfeggio: 528, note: 164.81, beat: 5.5, color: '#FACC15' },
+  { id: 'heart', solfeggio: 639, note: 174.61, beat: 7.83, color: '#22C55E' },
+  { id: 'throat', solfeggio: 741, note: 196.0, beat: 10, color: '#38BDF8' },
+  { id: 'third-eye', solfeggio: 852, note: 220.0, beat: 6.3, color: '#6366F1' },
+  { id: 'crown', solfeggio: 963, note: 246.94, beat: 7, color: '#C084FC' },
+] as const;
 
 export const PROGRAMS: Program[] = [
   { id: 'theta-drift', beat: 6, carrier: 200, solfeggio: [], background: 'rain', minutes: 10, color: '#A78BFA', category: 'meditate' },
   { id: 'deep-sleep', beat: 2, carrier: 150, solfeggio: [174], background: 'brown', minutes: 60, color: '#5EEAD4', category: 'sleep' },
-  { id: 'sleep-meditation', beat: 6, beatEnd: 2, carrier: 180, solfeggio: [432], background: 'rain', minutes: 30, color: '#5EEAD4', category: 'sleep' },
-  { id: 'third-eye', beat: 6.3, carrier: 210, solfeggio: [852, 963], background: 'bowls', minutes: 20, color: '#A78BFA', category: 'meditate' },
+  {
+    id: 'sleep-meditation',
+    beat: 6,
+    beatEnd: 2,
+    carrier: 180,
+    solfeggio: [432],
+    background: 'rain',
+    minutes: 30,
+    color: '#5EEAD4',
+    category: 'sleep',
+  },
   { id: 'love', beat: 10, carrier: 220, solfeggio: [528, 639], background: 'pad', minutes: 15, color: '#F472B6', category: 'manifest' },
   { id: 'abundance', beat: 8, carrier: 220, solfeggio: [888], background: 'bells', minutes: 15, color: '#FF7A3D', category: 'manifest' },
-  { id: 'happiness', beat: 10, carrier: 220, solfeggio: [417, 528], background: 'forest', minutes: 10, color: '#F0ABFC', category: 'manifest' },
-  { id: 'anxiety-release', beat: 10, beatEnd: 6, carrier: 200, solfeggio: [396], background: 'ocean', minutes: 15, color: '#5EEAD4', category: 'meditate' },
+  {
+    id: 'happiness',
+    beat: 10,
+    carrier: 220,
+    solfeggio: [417, 528],
+    background: 'forest',
+    minutes: 10,
+    color: '#F0ABFC',
+    category: 'manifest',
+  },
+  {
+    id: 'anxiety-release',
+    beat: 10,
+    beatEnd: 6,
+    carrier: 200,
+    solfeggio: [396],
+    background: 'ocean',
+    minutes: 15,
+    color: '#5EEAD4',
+    category: 'meditate',
+  },
   { id: 'self-love', beat: 12, carrier: 220, solfeggio: [639], background: 'pad', minutes: 10, color: '#F472B6', category: 'manifest' },
-  { id: 'lucid-dreaming', beat: 7, beatEnd: 4, carrier: 180, solfeggio: [852], background: 'night', minutes: 30, color: '#A78BFA', category: 'sleep' },
+  {
+    id: 'lucid-dreaming',
+    beat: 7,
+    beatEnd: 4,
+    carrier: 180,
+    solfeggio: [852],
+    background: 'night',
+    minutes: 30,
+    color: '#A78BFA',
+    category: 'sleep',
+  },
   { id: 'focus-flow', beat: 18, carrier: 240, solfeggio: [741], background: 'cafe', minutes: 25, color: '#FF7A3D', category: 'focus' },
   { id: 'gamma-clarity', beat: 40, carrier: 260, solfeggio: [], background: 'white', minutes: 15, color: '#F0ABFC', category: 'focus' },
+  // The seven chakras, each with its traditional colour, Solfeggio tone and singing-bowl note (C D E F G A B).
+  ...CHAKRAS.map(
+    (c): Program => ({
+      // third eye keeps its own id: it is also a featured program
+      id: c.id === 'third-eye' ? 'third-eye' : `chakra-${c.id}`,
+      beat: c.beat,
+      carrier: c.note,
+      solfeggio: [c.solfeggio],
+      background: 'bowls',
+      bowl: c.note,
+      minutes: c.id === 'third-eye' ? 20 : 10,
+      color: c.color,
+      category: 'chakra',
+    }),
+  ),
   {
     id: 'chakra-reset',
     beat: 5,
     carrier: 200,
     solfeggio: [396],
-    stages: [396, 417, 528, 639, 741, 852, 963].map((hz, i) => ({ at: i * 3, solfeggio: [hz] })),
+    stages: CHAKRAS.map((c, i) => ({ at: i * 3, solfeggio: [c.solfeggio] })),
     background: 'bowls',
+    bowl: 130.81,
     minutes: 21,
-    color: '#FF7A3D',
-    category: 'meditate',
+    color: '#8B5CF6',
+    category: 'chakra',
   },
 ];
 

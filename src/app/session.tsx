@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
+import { SwipeBack } from '@/components/swipe-back';
 import { Glow, OrbFill } from '@/components/glow';
 import { IconBack, IconBreath, IconHeadphones, IconPause, IconPlay, IconSpeaker, IconStop } from '@/components/icons';
 import { Glass, IconButton, PillButton, Row, Segmented, T } from '@/components/ui';
@@ -21,7 +22,15 @@ const BREATH = [
   { key: 'exhale', sec: 8 },
 ] as const;
 
-export default function Session() {
+export default function SessionScreen() {
+  return (
+    <SwipeBack>
+      <Session />
+    </SwipeBack>
+  );
+}
+
+function Session() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const p = usePlayer();
@@ -213,15 +222,15 @@ function PulsingOrb({
   return (
     <TiltView max={14} style={styles.orbWrap}>
       <Parallax depth={-10} style={styles.center}>
-        <Glow color={colors.violetDeep} size={340} opacity={0.5} />
+        <Glow color={tint} size={340} opacity={0.45} />
       </Parallax>
       <View style={[styles.ring, { inset: 0 }]} />
       <Parallax depth={4} style={[styles.ring, { inset: 24, borderStyle: 'dashed' }]}>
         <View />
       </Parallax>
       <Parallax depth={10} style={styles.center}>
-        <Animated.View style={[styles.orb, orbStyle]}>
-          <OrbFill size={190} tint={tint === colors.mint ? '#2DD4BF' : '#8B5CF6'} />
+        <Animated.View style={[styles.orb, { shadowColor: tint }, orbStyle]}>
+          <OrbFill size={190} tint={tint} />
         </Animated.View>
       </Parallax>
       <View style={{ position: 'absolute', alignItems: 'center' }}>

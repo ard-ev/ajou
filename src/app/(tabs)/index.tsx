@@ -2,19 +2,20 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { usePlayer } from '@/audio/player';
 import { getProgram, PROGRAMS } from '@/audio/programs';
-import { Glow } from '@/components/glow';
+import { DriftGlow } from '@/components/glow';
+import { HScroll } from '@/components/h-scroll';
 import { LiquidSurface } from '@/components/liquid';
 import { PulseRing } from '@/components/sound-viz';
 import { IconFlame, IconPen, IconPlay, IconUser, Logo } from '@/components/icons';
 import { Glass, hexA, IconButton, Row, Screen, T } from '@/components/ui';
 import { addCheckin } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
-import { dailyPrompt } from '@/i18n';
+import { dailyHeadline, dailyPrompt } from '@/i18n';
 import { currentStreak } from '@/lib/activity';
 import { dayOfYear } from '@/lib/date';
 import { success } from '@/lib/haptics';
@@ -41,9 +42,10 @@ function suggestions(mood: number | null, exclude: string) {
   const list = SUGGEST[slot]
     .filter((id) => id !== exclude)
     .map((id) => getProgram(id))
-    .filter((p): p is NonNullable<typeof p> => !!p)
-    .slice(0, 4);
-  return { slot, list };
+    .filter((p): p is NonNullable<typeof p> => !!p);
+  // after the picks for right now, the rest of the library to swipe through
+  const rest = PROGRAMS.filter((p) => p.id !== exclude && !list.includes(p));
+  return { slot, list: [...list, ...rest] };
 }
 
 /** Today's program rotates through the non-sleep programs. */
@@ -60,6 +62,7 @@ export default function Home() {
   const [picked, setPicked] = useState<number | null>(null);
   const today = todaysProgram();
   const prompt = dailyPrompt(dayOfYear());
+  const headline = dailyHeadline(dayOfYear());
   const forYou = suggestions(picked, today.id);
 
   const play = (id: string) => {
@@ -97,18 +100,18 @@ export default function Home() {
       </Row>
 
       <T v="display" style={{ marginTop: 18 }}>
-        {t('home.title1')}
+        {headline[0]}
         {'\n'}
-        <T v="displayItalic">{t('home.title2')}</T>
+        <T v="displayItalic">{headline[1]}</T>
       </T>
 
       <TiltView style={styles.heroWrap}>
         <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
           <Parallax depth={18} style={StyleSheet.absoluteFill}>
-            <Glow color={colors.violetDeep} size={300} opacity={0.9} style={{ right: -70, top: -60 }} />
+            <DriftGlow color={colors.violetDeep} size={300} opacity={0.9} range={36} duration={8000} style={{ right: -70, top: -60 }} />
           </Parallax>
           <Parallax depth={32} style={StyleSheet.absoluteFill}>
-            <Glow color={colors.mint} size={200} opacity={0.5} style={{ right: -10, top: 30 }} />
+            <DriftGlow color={colors.mint} size={200} opacity={0.5} range={50} duration={10500} style={{ right: -10, top: 30 }} />
           </Parallax>
           <View style={{ padding: 20, gap: 16 }}>
             <View>
@@ -203,11 +206,7 @@ export default function Home() {
           </T>
         </Pressable>
       </Row>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -20, marginTop: 12 }}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+      <HScroll itemWidth={168} style={{ marginHorizontal: -20, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {forYou.list.map((p, i) => (
           <Animated.View
             key={`${forYou.slot}-${p.id}`}
@@ -239,7 +238,7 @@ export default function Home() {
             </Squish>
           </Animated.View>
         ))}
-      </ScrollView>
+      </HScroll>
     </Screen>
   );
 }
@@ -252,6 +251,7 @@ function QuickCard(props: { title: string; value: string; sub: string; color: st
         start={{ x: 0, y: 0 }}
         end={{ x: 0.6, y: 1 }}
         style={[styles.quick, { borderColor: hexA(props.color, 0.35) }]}>
+        <DriftGlow color={props.color} size={160} opacity={0.35} range={30} duration={9000} style={{ right: -60, top: -50 }} />
         <T v="eyebrow" style={{ color: props.soft, letterSpacing: 1 }}>
           {props.title}
         </T>
@@ -304,6 +304,6 @@ const styles = StyleSheet.create({
     borderColor: colors.glassStrong,
     backgroundColor: colors.glass,
   },
-  quick: { borderRadius: 22, padding: 16, borderWidth: 1 },
+  quick: { borderRadius: 22, padding: 16, borderWidth: 1, overflow: 'hidden' },
   penBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center' },
 });

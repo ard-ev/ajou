@@ -2,16 +2,19 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconPlus, IconSearch } from '@/components/icons';
+import { IconPen, IconPlus, IconSearch, IconSpark } from '@/components/icons';
 import { usePlayer } from '@/audio/player';
+import { SwipeRow } from '@/components/swipe-row';
 import { Glass, PillButton, Row, Screen, T } from '@/components/ui';
-import { listJournal } from '@/db/repo';
+import { deleteJournal, listJournal } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { dailyPrompt } from '@/i18n';
 import { dayOfYear } from '@/lib/date';
 import { Squish } from '@/lib/motion';
+import { MAX_NAME } from '@/lib/sanitize';
 import { isJournalUnlocked, unlockJournal } from '@/lib/lock';
 import { useSettings } from '@/lib/settings';
 import { colors, fonts, moodColors } from '@/theme/tokens';
@@ -22,6 +25,13 @@ export default function Journal() {
   const insets = useSafeAreaInsets();
   const player = usePlayer();
   const [search, setSearch] = useState('');
+  const [menu, setMenu] = useState(false);
+  const plusStyle = useAnimatedStyle(() => ({ transform: [{ rotate: withSpring(menu ? '45deg' : '0deg', { damping: 14 }) }] }));
+  const open = (kind: 'vibe' | 'entry') => {
+    setMenu(false);
+    if (kind === 'vibe') router.push('/checkin');
+    else router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt: dailyPrompt(dayOfYear()) } });
+  };
   const [unlocked, setUnlocked] = useState(!prefs.journalLock || isJournalUnlocked());
   const entries = useQuery(() => (unlocked ? listJournal(search) : Promise.resolve([])), [search, unlocked], []);
 
@@ -64,6 +74,7 @@ export default function Journal() {
           <TextInput
             value={search}
             onChangeText={setSearch}
+            maxLength={MAX_NAME * 2}
             placeholder={t('journal.search')}
             placeholderTextColor={colors.textMuted}
             style={{
@@ -84,15 +95,11 @@ export default function Journal() {
         ) : (
           <View style={{ gap: 10, marginTop: 16 }}>
             {entries.map((e) => (
-              <Pressable
+              <SwipeRow
                 key={e.id}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: '/journal/[id]',
-                    params: { id: String(e.id) },
-                  })
-                }>
+                deleteLabel={t('common.delete')}
+                onDelete={() => deleteJournal(e.id)}
+                onPress={() => router.push({ pathname: '/journal/[id]', params: { id: String(e.id) } })}>
                 <Glass>
                   <Row style={{ justifyContent: 'space-between' }}>
                     <T v="eyebrow" style={{ letterSpacing: 1 }}>
@@ -115,28 +122,85 @@ export default function Journal() {
                     {e.body}
                   </T>
                 </Glass>
-              </Pressable>
+              </SwipeRow>
             ))}
           </View>
         )}
       </Screen>
+      {menu && (
+        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={StyleSheet.absoluteFill}>
+          <Pressable
+            accessibilityLabel={t('common.close')}
+            style={[StyleSheet.absoluteFill, styles.backdrop]}
+            onPress={() => setMenu(false)}
+          />
+        </Animated.View>
+      )}
+      {menu && (
+        <View pointerEvents="box-none" style={[styles.dial, { bottom: fabBottom + 78 }]}>
+          <Animated.View entering={FadeInDown.springify().damping(15)} exiting={FadeOutDown.duration(120)}>
+            <Squish style={styles.dialItem} onPress={() => open('vibe')} accessibilityLabel={t('journal.addVibe')}>
+              <View style={[styles.dialIcon, { backgroundColor: colors.violet }]}>
+                <IconSpark size={18} />
+              </View>
+              <View>
+                <T v="label" style={{ fontSize: 16 }}>
+                  {t('journal.addVibe')}
+                </T>
+                <T v="small" style={{ fontSize: 12 }}>
+                  {t('journal.addVibeSub')}
+                </T>
+              </View>
+            </Squish>
+          </Animated.View>
+          <Animated.View entering={FadeInDown.delay(60).springify().damping(15)} exiting={FadeOutDown.duration(120)}>
+            <Squish style={styles.dialItem} onPress={() => open('entry')} accessibilityLabel={t('journal.addEntry')}>
+              <View style={[styles.dialIcon, { backgroundColor: colors.pink }]}>
+                <IconPen size={18} />
+              </View>
+              <View>
+                <T v="label" style={{ fontSize: 16 }}>
+                  {t('journal.addEntry')}
+                </T>
+                <T v="small" style={{ fontSize: 12 }}>
+                  {t('journal.addEntrySub')}
+                </T>
+              </View>
+            </Squish>
+          </Animated.View>
+        </View>
+      )}
       <Squish
         scaleTo={0.88}
-        accessibilityLabel={t('journal.new')}
-        onPress={() =>
-          router.push({
-            pathname: '/journal/[id]',
-            params: { id: 'new', prompt: dailyPrompt(dayOfYear()) },
-          })
-        }
+        accessibilityLabel={menu ? t('common.close') : t('journal.new')}
+        accessibilityState={{ expanded: menu }}
+        onPress={() => setMenu((m) => !m)}
         style={[styles.fab, { bottom: fabBottom }]}>
-        <IconPlus size={28} />
+        <Animated.View style={plusStyle}>
+          <IconPlus size={28} />
+        </Animated.View>
       </Squish>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  backdrop: { backgroundColor: 'rgba(7,7,12,0.6)' },
+  dial: { position: 'absolute', alignSelf: 'center', gap: 10, alignItems: 'stretch' },
+  dialItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minWidth: 240,
+    paddingVertical: 10,
+    paddingLeft: 10,
+    paddingRight: 18,
+    borderRadius: 30,
+    backgroundColor: 'rgba(32,26,52,0.97)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  dialIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   fab: {
     position: 'absolute',
     alignSelf: 'center',

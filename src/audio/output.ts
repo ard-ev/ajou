@@ -13,14 +13,10 @@ export async function headphonesConnected(): Promise<boolean> {
     const info = await AudioManager.getDevicesInfo();
     // iOS: current route is authoritative.
     if (info.currentOutputs.length > 0) {
-      return info.currentOutputs.some(
-        (d) => HEADPHONE_PATTERN.test(d.category) && !SPEAKER_PATTERN.test(d.category),
-      );
+      return info.currentOutputs.some((d) => HEADPHONE_PATTERN.test(d.category) && !SPEAKER_PATTERN.test(d.category));
     }
     // Android: any attached headphone-type output means audio is routed there.
-    return info.availableOutputs.some(
-      (d) => HEADPHONE_PATTERN.test(d.category) && !SPEAKER_PATTERN.test(d.category),
-    );
+    return info.availableOutputs.some((d) => HEADPHONE_PATTERN.test(d.category) && !SPEAKER_PATTERN.test(d.category));
   } catch {
     return false;
   }

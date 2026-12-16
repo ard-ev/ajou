@@ -23,12 +23,27 @@ import { Chip, Glass, hexA, IconButton, PillButton, Row, Screen, SectionHeader, 
 import { addMix, deleteMix, listMixes } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { Squish } from '@/lib/motion';
+import { MAX_NAME } from '@/lib/sanitize';
 import { colors, fonts } from '@/theme/tokens';
 
 type Category = Program['category'] | 'all';
-const CATEGORIES: Category[] = ['all', 'sleep', 'meditate', 'manifest', 'focus'];
+const CATEGORIES: Category[] = ['all', 'chakra', 'sleep', 'meditate', 'manifest', 'focus'];
 
 type MixConfig = { beat: number; solfeggio: number[]; background: BackgroundId; minutes: number };
+
+/** Saved mixes are data: parse defensively and only accept known values. */
+function parseMix(raw: string): MixConfig | null {
+  try {
+    const c = JSON.parse(raw) as Partial<MixConfig>;
+    if (typeof c.beat !== 'number' || !Number.isFinite(c.beat) || c.beat < 0.5 || c.beat > 100) return null;
+    if (!BACKGROUNDS.includes(c.background as BackgroundId)) return null;
+    const solfeggio = Array.isArray(c.solfeggio) ? c.solfeggio.filter((x) => (SOLFEGGIO as readonly number[]).includes(x)).slice(0, 3) : [];
+    const minutes = (TIMER_OPTIONS as readonly number[]).includes(c.minutes as number) ? (c.minutes as number) : 10;
+    return { beat: c.beat, solfeggio, background: c.background as BackgroundId, minutes };
+  } catch {
+    return null;
+  }
+}
 
 export default function Sound() {
   const { t } = useTranslation();
@@ -236,6 +251,7 @@ export default function Sound() {
               autoFocus
               value={name}
               onChangeText={setName}
+              maxLength={MAX_NAME}
               onSubmitEditing={saveMix}
               placeholder={t('sound.mixName')}
               placeholderTextColor={colors.textMuted}
@@ -253,7 +269,8 @@ export default function Sound() {
       ) : (
         <View style={{ gap: 10 }}>
           {mixes.map((m) => {
-            const cfg = JSON.parse(m.config) as MixConfig;
+            const cfg = parseMix(m.config);
+            if (!cfg) return null;
             return (
               <Glass key={m.id} style={styles.program}>
                 <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => startMix(cfg)}>

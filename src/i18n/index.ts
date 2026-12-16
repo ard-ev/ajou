@@ -53,4 +53,19 @@ export function dailyPrompt(dayIndex: number): string {
   return list[dayIndex % list.length];
 }
 
+/** Home headline for the day (two lines), rotates through the list. */
+export function dailyHeadline(dayIndex: number): [string, string] {
+  // eslint-disable-next-line import/no-named-as-default-member
+  const list = i18n.t('headlines', { returnObjects: true }) as unknown as [string, string][];
+  return Array.isArray(list) && list.length ? list[dayIndex % list.length] : ['', ''];
+}
+
+/** True if `text` is one of the built-in prompts in any language. */
+export function isKnownPrompt(text: string): boolean {
+  return Object.keys(i18n.options.resources ?? {}).some((lng) =>
+    // eslint-disable-next-line import/no-named-as-default-member
+    (i18n.t('prompts', { lng, returnObjects: true }) as unknown as string[]).includes(text),
+  );
+}
+
 export default i18n;

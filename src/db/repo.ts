@@ -1,5 +1,5 @@
 import { dayKey } from '@/lib/date';
-
+import { cleanText, likeEscape, MAX_JOURNAL, MAX_NAME, MAX_NOTE } from '@/lib/sanitize';
 import { getDb } from './database';
 
 // ---- change notifications ---------------------------------------------------
@@ -60,8 +60,8 @@ export async function addJournal(e: { body: string; prompt?: string | null; mood
     'INSERT INTO journal (created_at, day, prompt, body, mood) VALUES (?, ?, ?, ?, ?)',
     now.toISOString(),
     dayKey(now),
-    e.prompt ?? null,
-    e.body,
+    e.prompt ? cleanText(e.prompt, MAX_NOTE) : null,
+    cleanText(e.body, MAX_JOURNAL),
     e.mood ?? null,
   );
   changed();
@@ -69,7 +69,7 @@ export async function addJournal(e: { body: string; prompt?: string | null; mood
 
 export async function updateJournal(id: number, body: string) {
   const db = await getDb();
-  await db.runAsync('UPDATE journal SET body = ? WHERE id = ?', body, id);
+  await db.runAsync('UPDATE journal SET body = ? WHERE id = ?', cleanText(body, MAX_JOURNAL), id);
   changed();
 }
 
@@ -88,8 +88,8 @@ export async function listJournal(search = ''): Promise<JournalEntry[]> {
   const db = await getDb();
   if (search.trim()) {
     return db.getAllAsync<JournalEntry>(
-      'SELECT * FROM journal WHERE body LIKE ? ORDER BY created_at DESC',
-      `%${search.trim()}%`,
+      "SELECT * FROM journal WHERE body LIKE ? ESCAPE '\\' ORDER BY created_at DESC",
+      `%${likeEscape(cleanText(search.trim(), MAX_NAME * 2))}%`,
     );
   }
   return db.getAllAsync<JournalEntry>('SELECT * FROM journal ORDER BY created_at DESC');
@@ -112,7 +112,7 @@ export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>) 
     c.sleep,
     c.stress,
     JSON.stringify(c.factors),
-    c.note,
+    c.note ? cleanText(c.note, MAX_NOTE) : null,
   );
   changed();
 }
@@ -155,7 +155,7 @@ export async function addMix(name: string, config: object) {
   await db.runAsync(
     'INSERT INTO mixes (created_at, name, config) VALUES (?, ?, ?)',
     new Date().toISOString(),
-    name,
+    cleanText(name, MAX_NAME),
     JSON.stringify(config),
   );
   changed();

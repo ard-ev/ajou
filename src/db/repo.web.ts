@@ -4,6 +4,7 @@
  * The phone apps always use the encrypted SQLite database in repo.ts.
  */
 import { dayKey } from '@/lib/date';
+import { cleanText, MAX_JOURNAL, MAX_NAME, MAX_NOTE } from '@/lib/sanitize';
 
 import type { Checkin, JournalEntry, SavedMix, SessionRow } from './repo';
 
@@ -63,12 +64,19 @@ const byDesc = <T extends { created_at: string }>(a: T, b: T) => b.created_at.lo
 
 export async function addJournal(e: { body: string; prompt?: string | null; mood?: number | null }) {
   const now = new Date();
-  store().journal.push({ id: nextId(), created_at: now.toISOString(), day: dayKey(now), prompt: e.prompt ?? null, body: e.body, mood: e.mood ?? null });
+  store().journal.push({
+    id: nextId(),
+    created_at: now.toISOString(),
+    day: dayKey(now),
+    prompt: e.prompt ? cleanText(e.prompt, MAX_NOTE) : null,
+    body: cleanText(e.body, MAX_JOURNAL),
+    mood: e.mood ?? null,
+  });
   changed();
 }
 export async function updateJournal(id: number, body: string) {
   const e = store().journal.find((x) => x.id === id);
-  if (e) e.body = body;
+  if (e) e.body = cleanText(body, MAX_JOURNAL);
   changed();
 }
 export async function deleteJournal(id: number) {
@@ -87,7 +95,13 @@ export async function listJournal(search = ''): Promise<JournalEntry[]> {
 
 export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>) {
   const now = new Date();
-  store().checkins.push({ ...c, id: nextId(), created_at: now.toISOString(), day: dayKey(now) });
+  store().checkins.push({
+    ...c,
+    note: c.note ? cleanText(c.note, MAX_NOTE) : null,
+    id: nextId(),
+    created_at: now.toISOString(),
+    day: dayKey(now),
+  });
   changed();
 }
 export async function listCheckins(sinceDay?: string): Promise<Checkin[]> {
@@ -115,7 +129,12 @@ export async function listSessions(sinceDay?: string): Promise<SessionRow[]> {
 }
 
 export async function addMix(name: string, config: object) {
-  store().mixes.push({ id: nextId(), created_at: new Date().toISOString(), name, config: JSON.stringify(config) });
+  store().mixes.push({
+    id: nextId(),
+    created_at: new Date().toISOString(),
+    name: cleanText(name, MAX_NAME),
+    config: JSON.stringify(config),
+  });
   changed();
 }
 export async function listMixes(): Promise<SavedMix[]> {

@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import {
   Pressable,
@@ -19,7 +18,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
 import { usePlayer } from '@/audio/player';
 import { Squish } from '@/lib/motion';
 
-import { Glow } from './glow';
+import { DriftGlow, FlowGradient } from './glow';
 import { LiquidSurface } from './liquid';
 
 // ---- text ------------------------------------------------------------------
@@ -65,8 +64,9 @@ export function Screen({
   );
   return (
     <View style={styles.screen}>
-      <Glow color={glowColor} size={420} style={{ top: -170, right: -150 }} />
-      <Glow color={colors.ember} size={340} opacity={0.2} style={{ top: 240, left: -170 }} />
+      <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
+      <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
+      <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
       {scroll ? (
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {body}
@@ -146,9 +146,7 @@ export function PillButton({
       onPress={onPress}
       style={[{ opacity: disabled ? 0.4 : 1 }, style]}>
       {tone === 'gradient' ? (
-        <LinearGradient colors={[colors.pink, colors.violet]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.pill}>
-          {content}
-        </LinearGradient>
+        <FlowGradient style={styles.pill}>{content}</FlowGradient>
       ) : tone === 'glass' ? (
         <LiquidSurface interactive style={styles.pill}>
           {content}

@@ -72,11 +72,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const resolveMode = useCallback(
     (choice: ModeChoice, headphones: boolean): BeatMode => {
       if (choice !== 'auto') return choice;
-      if (!prefs.autoMode) return prefs.preferredMode;
       return headphones ? 'binaural' : 'isochronic';
     },
-    [prefs.autoMode, prefs.preferredMode],
+    [],
   );
+
+  // What Settings says: "pick automatically", or the fixed mode chosen there.
+  const defaultChoice: ModeChoice = prefs.autoMode ? 'auto' : prefs.preferredMode;
+
+  // Changing the setting also switches a session that is already playing.
+  const [seenDefault, setSeenDefault] = useState(defaultChoice);
+  if (seenDefault !== defaultChoice) {
+    setSeenDefault(defaultChoice);
+    setS((p) => ({ ...p, modeChoice: defaultChoice, mode: resolveMode(defaultChoice, p.headphones) }));
+  }
+  // keep the engine on the mode in state (cross-fades only when it actually changes)
+  useEffect(() => {
+    if (s.program) engine.setMode(s.mode);
+  }, [s.mode, s.program, engine]);
 
   // Headphones in/out: cross-fade to the other mode without a pause.
   useEffect(() => {
@@ -133,7 +146,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const start = useCallback(
     async (program: Program, minutes?: number) => {
       const headphones = isNative ? await headphonesConnected() : true;
-      const choice = stateRef.current.modeChoice;
+      // every new session starts from the Settings choice; the switch in the player overrides it for that session
+      const choice = defaultChoice;
       const mode = resolveMode(choice, headphones);
       const total = (minutes ?? program.minutes) * 60;
       const mix = prefs.mix;
@@ -148,11 +162,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         solfeggio: solfeggioAt(program, 0),
         background: program.background,
         mix,
+        bowl: program.bowl,
       });
       clock.current = { startedAt: new Date(), accumulated: 0, resumedAt: Date.now() };
       setS((p) => ({
         ...p,
         program,
+        modeChoice: choice,
         playing: true,
         elapsed: 0,
         total,
@@ -174,7 +190,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }).catch(() => {});
       }
     },
-    [engine, prefs.mix, resolveMode],
+    [engine, prefs.mix, resolveMode, defaultChoice],
   );
 
   const togglePause = useCallback(async () => {
