@@ -40,7 +40,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
         </View>
         <View
           pointerEvents="box-none"
-          style={[styles.railWrap, { right: Math.max(insets.right, 12), top: insets.top, bottom: insets.bottom }]}>
+          style={[styles.railWrap, { right: Math.max(insets.right, 12), top: insets.top, bottom: Math.max(insets.bottom, 12) + 8 }]}>
           <LiquidSurface intensity={60} style={styles.rail}>
             {state.routes.map((route, index) => {
               const focused = state.index === index;
@@ -121,7 +121,8 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   miniWrap: { position: 'absolute' },
-  railWrap: { position: 'absolute', width: 76, justifyContent: 'center' },
+  // anchored at the bottom so every tab stays in thumb reach
+  railWrap: { position: 'absolute', width: 76, justifyContent: 'flex-end' },
   rail: { width: 76, borderRadius: 38, paddingVertical: 10, alignItems: 'center' },
   railItem: { width: 76, height: 62, alignItems: 'center', justifyContent: 'center' },
 });
