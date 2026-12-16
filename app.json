@@ -158,6 +158,12 @@
       "es": "./locales/es.json",
       "it": "./locales/it.json",
       "fr": "./locales/fr.json"
+    },
+    "owner": "ard-ev",
+    "extra": {
+      "eas": {
+        "projectId": "0d76f2e4-9f61-4ac3-a4c7-ccb7c1b38a34"
+      }
     }
   }
 }
