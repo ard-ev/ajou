@@ -1,0 +1,264 @@
+import Slider from '@react-native-community/slider';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { usePlayer, type ModeChoice } from '@/audio/player';
+import { bandFor } from '@/audio/programs';
+import { Glow, OrbFill } from '@/components/glow';
+import { IconBack, IconBreath, IconHeadphones, IconPause, IconPlay, IconSpeaker, IconStop } from '@/components/icons';
+import { Glass, IconButton, PillButton, Row, Segmented, T } from '@/components/ui';
+import { formatClock } from '@/lib/date';
+import { colors, fonts } from '@/theme/tokens';
+
+const BREATH = [
+  { key: 'inhale', sec: 4 },
+  { key: 'hold', sec: 7 },
+  { key: 'exhale', sec: 8 },
+] as const;
+
+export default function Session() {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const p = usePlayer();
+  const [breathing, setBreathing] = useState(false);
+
+  if (!p.program) {
+    return <Done seconds={p.finishedSeconds} onClose={() => { p.clearFinished(); router.back(); }} />;
+  }
+
+  const band = bandFor(p.beat);
+  const remaining = p.total > 0 ? p.total - p.elapsed : null;
+  const left = p.program.carrier - p.beat / 2;
+  const right = p.program.carrier + p.beat / 2;
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <IconButton accessibilityLabel={t('common.back')} onPress={() => router.back()}>
+          <IconBack />
+        </IconButton>
+        <T v="small">{t('player.nowTuning')}</T>
+        <IconButton accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
+          <IconStop size={16} />
+        </IconButton>
+      </Row>
+
+      <PulsingOrb beat={p.beat} band={t(`bands.${band}.name`)} playing={p.playing} tint={p.program.color} breathing={breathing} />
+
+      <View style={{ alignItems: 'center' }}>
+        <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38 }}>{t(`programs.${p.program.id}.name`)}</T>
+        <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
+          {p.mode === 'binaural'
+            ? `${t('player.left')} ${left.toFixed(1)} Hz · ${t('player.right')} ${right.toFixed(1)} Hz`
+            : `${p.program.carrier} Hz · ${p.beat.toFixed(1)} Hz ${t('player.isochronic').toLowerCase()}`}
+          {p.solfeggio.length ? ` · ${p.solfeggio.join(' + ')} Hz` : ''}
+        </T>
+      </View>
+
+      <Progress elapsed={p.elapsed} total={p.total} color={p.program.color} />
+      <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+        <T v="small">{formatClock(p.elapsed)}</T>
+        <T v="small">{remaining != null ? formatClock(remaining) : t('common.endless')}</T>
+      </Row>
+
+      <View style={{ marginTop: 14, gap: 8 }}>
+        <Segmented<ModeChoice>
+          value={p.modeChoice}
+          onChange={p.setModeChoice}
+          options={[
+            { value: 'auto', label: t('player.auto') },
+            { value: 'binaural', label: t('player.binaural') },
+            { value: 'isochronic', label: t('player.isochronic') },
+          ]}
+        />
+        <Row gap={6} style={{ justifyContent: 'center' }}>
+          {p.headphones ? <IconHeadphones /> : <IconSpeaker />}
+          <T v="small" style={{ fontSize: 12 }}>
+            {p.headphones ? t('player.headphones') : t('player.speaker')} ·{' '}
+            {p.mode === 'binaural' ? t('player.binauralHint') : t('player.isochronicHint')}
+          </T>
+        </Row>
+      </View>
+
+      <Glass style={{ marginTop: 12, gap: 6, paddingVertical: 10 }}>
+        <MixSlider label={t('player.beat')} value={p.mix.beat} color={colors.violet} onChange={(v) => p.setMix({ ...p.mix, beat: v })} />
+        <MixSlider label={t('player.solfeggio')} value={p.mix.solfeggio} color={colors.pink} onChange={(v) => p.setMix({ ...p.mix, solfeggio: v })} />
+        <MixSlider label={t('player.background')} value={p.mix.background} color={colors.mint} onChange={(v) => p.setMix({ ...p.mix, background: v })} />
+      </Glass>
+
+      <Row style={{ marginTop: 'auto', justifyContent: 'space-between', paddingHorizontal: 8 }}>
+        <IconButton size={52} accessibilityLabel={t('player.breathe')} onPress={() => setBreathing((b) => !b)}
+          style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}>
+          <IconBreath />
+        </IconButton>
+        <IconButton
+          size={84}
+          accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
+          onPress={p.togglePause}
+          style={styles.mainBtn}>
+          {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
+        </IconButton>
+        <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
+          <IconStop />
+        </IconButton>
+      </Row>
+    </View>
+  );
+}
+
+function MixSlider({ label, value, color, onChange }: { label: string; value: number; color: string; onChange: (v: number) => void }) {
+  return (
+    <Row gap={10}>
+      <T v="small" style={{ width: 84 }} numberOfLines={1}>
+        {label}
+      </T>
+      <Slider
+        style={{ flex: 1, height: 36 }}
+        minimumValue={0}
+        maximumValue={1}
+        value={value}
+        onValueChange={onChange}
+        minimumTrackTintColor={color}
+        maximumTrackTintColor="rgba(255,255,255,0.15)"
+        thumbTintColor={colors.text}
+        accessibilityLabel={label}
+      />
+      <T v="small" style={{ width: 40, textAlign: 'right' }}>
+        {Math.round(value * 100)}%
+      </T>
+    </Row>
+  );
+}
+
+function Progress({ elapsed, total, color }: { elapsed: number; total: number; color: string }) {
+  const bars = useMemo(
+    () => Array.from({ length: 34 }, (_, i) => Math.round(8 + 24 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21)))),
+    [],
+  );
+  const frac = total > 0 ? Math.min(1, elapsed / total) : (elapsed % 60) / 60;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.bars}>
+      {bars.map((h, i) => (
+        <View key={i} style={{ width: 4, height: h, borderRadius: 2, backgroundColor: i / bars.length < frac ? color : 'rgba(255,255,255,0.18)' }} />
+      ))}
+    </View>
+  );
+}
+
+function PulsingOrb({ beat, band, playing, tint, breathing }: { beat: number; band: string; playing: boolean; tint: string; breathing: boolean }) {
+  const { t } = useTranslation();
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    if (reduce || !playing) {
+      scale.value = withTiming(1, { duration: 300 });
+      return;
+    }
+    if (breathing) {
+      const step = BREATH[phase];
+      scale.value = withTiming(step.key === 'inhale' ? 1.12 : step.key === 'exhale' ? 0.9 : scale.value, {
+        duration: step.sec * 1000,
+        easing: Easing.inOut(Easing.quad),
+      });
+      const id = setTimeout(() => setPhase((x) => (x + 1) % BREATH.length), step.sec * 1000);
+      return () => clearTimeout(id);
+    }
+    scale.value = 0.96;
+    scale.value = withRepeat(withTiming(1.04, { duration: 2500, easing: Easing.inOut(Easing.sin) }), -1, true);
+  }, [reduce, playing, breathing, phase, scale]);
+
+  const orbStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <View style={styles.orbWrap}>
+      <Glow color={colors.violetDeep} size={340} opacity={0.5} />
+      <View style={[styles.ring, { inset: 0 }]} />
+      <View style={[styles.ring, { inset: 24, borderStyle: 'dashed' }]} />
+      <Animated.View style={[styles.orb, orbStyle]}>
+        <OrbFill size={190} tint={tint === colors.mint ? '#2DD4BF' : '#8B5CF6'} />
+      </Animated.View>
+      <View style={{ position: 'absolute', alignItems: 'center' }}>
+        {breathing ? (
+          <T style={{ fontFamily: fonts.bold, fontSize: 26, color: colors.ink }}>{t(`player.${BREATH[phase].key}`)}</T>
+        ) : (
+          <>
+            <T style={{ fontFamily: fonts.bold, fontSize: 48, lineHeight: 52, letterSpacing: -1 }}>
+              {beat < 10 ? beat.toFixed(1) : Math.round(beat)}
+              <T style={{ fontFamily: fonts.medium, fontSize: 20 }}> Hz</T>
+            </T>
+            <T v="eyebrow" style={{ color: '#EDE9FE', letterSpacing: 2 }}>
+              {band}
+            </T>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Done({ seconds, onClose }: { seconds: number | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const minutes = Math.max(1, Math.round((seconds ?? 0) / 60));
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' }]}>
+      <Glow color={colors.violetDeep} size={420} opacity={0.45} style={{ top: 40 }} />
+      <View style={{ width: 160, height: 160, marginTop: 40 }}>
+        <OrbFill size={160} />
+      </View>
+      <T style={{ fontFamily: fonts.display, fontSize: 40, marginTop: 32 }}>{t('player.done')}</T>
+      <T v="body" style={{ color: colors.textSoft, marginTop: 8 }}>
+        {t('player.doneSub', { minutes })}
+      </T>
+      <View style={{ marginTop: 'auto', alignSelf: 'stretch', gap: 10 }}>
+        <PillButton
+          tone="gradient"
+          label={t('player.checkinNow')}
+          onPress={() => {
+            onClose();
+            router.push('/checkin');
+          }}
+        />
+        <PillButton tone="glass" label={t('common.close')} onPress={onClose} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.night, paddingHorizontal: 20 },
+  orbWrap: { marginTop: 16, alignSelf: 'center', width: 280, height: 280, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
+  orb: {
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    overflow: 'hidden',
+    shadowColor: '#A78BFA',
+    shadowOpacity: 0.55,
+    shadowRadius: 40,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  bars: { marginTop: 18, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  mainBtn: {
+    backgroundColor: colors.text,
+    borderWidth: 0,
+    shadowColor: '#A78BFA',
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 0 },
+  },
+});

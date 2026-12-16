@@ -1,0 +1,153 @@
+/**
+ * Sound programs are pure numbers: no audio files are shipped.
+ * New programs can be added here and shipped with an update.
+ */
+
+export type BandId = 'delta' | 'theta' | 'alpha' | 'beta' | 'gamma';
+
+export type BackgroundId =
+  | 'none'
+  | 'white'
+  | 'pink'
+  | 'brown'
+  | 'rain'
+  | 'ocean'
+  | 'forest'
+  | 'cafe'
+  | 'night'
+  | 'bowls'
+  | 'pad'
+  | 'bells';
+
+export type Band = {
+  id: BandId;
+  min: number;
+  max: number;
+  default: number;
+  color: string;
+};
+
+export const BANDS: Band[] = [
+  { id: 'delta', min: 0.5, max: 4, default: 2, color: '#5EEAD4' },
+  { id: 'theta', min: 4, max: 8, default: 6, color: '#A78BFA' },
+  { id: 'alpha', min: 8, max: 13, default: 10, color: '#F472B6' },
+  { id: 'beta', min: 13, max: 30, default: 18, color: '#FF7A3D' },
+  { id: 'gamma', min: 30, max: 100, default: 40, color: '#F0ABFC' },
+];
+
+export const SOLFEGGIO = [174, 285, 396, 417, 432, 528, 639, 741, 852, 963] as const;
+
+export const BACKGROUNDS: BackgroundId[] = [
+  'none',
+  'rain',
+  'ocean',
+  'forest',
+  'night',
+  'cafe',
+  'bowls',
+  'pad',
+  'bells',
+  'white',
+  'pink',
+  'brown',
+];
+
+export const TIMER_OPTIONS = [5, 10, 15, 20, 30, 60, 0] as const; // 0 = endless
+
+export type Stage = {
+  /** Minute at which this stage starts. */
+  at: number;
+  solfeggio: number[];
+};
+
+export type Program = {
+  id: string;
+  /** Beat frequency at the start, in Hz. */
+  beat: number;
+  /** Optional beat frequency at the end; the beat glides linearly. */
+  beatEnd?: number;
+  /** Carrier tone in Hz (binaural: centre of left/right). */
+  carrier: number;
+  solfeggio: number[];
+  stages?: Stage[];
+  background: BackgroundId;
+  /** Minutes; 0 means endless. */
+  minutes: number;
+  color: string;
+  category: 'sleep' | 'meditate' | 'manifest' | 'focus';
+};
+
+export const PROGRAMS: Program[] = [
+  { id: 'theta-drift', beat: 6, carrier: 200, solfeggio: [], background: 'rain', minutes: 10, color: '#A78BFA', category: 'meditate' },
+  { id: 'deep-sleep', beat: 2, carrier: 150, solfeggio: [174], background: 'brown', minutes: 60, color: '#5EEAD4', category: 'sleep' },
+  { id: 'sleep-meditation', beat: 6, beatEnd: 2, carrier: 180, solfeggio: [432], background: 'rain', minutes: 30, color: '#5EEAD4', category: 'sleep' },
+  { id: 'third-eye', beat: 6.3, carrier: 210, solfeggio: [852, 963], background: 'bowls', minutes: 20, color: '#A78BFA', category: 'meditate' },
+  { id: 'love', beat: 10, carrier: 220, solfeggio: [528, 639], background: 'pad', minutes: 15, color: '#F472B6', category: 'manifest' },
+  { id: 'abundance', beat: 8, carrier: 220, solfeggio: [888], background: 'bells', minutes: 15, color: '#FF7A3D', category: 'manifest' },
+  { id: 'happiness', beat: 10, carrier: 220, solfeggio: [417, 528], background: 'forest', minutes: 10, color: '#F0ABFC', category: 'manifest' },
+  { id: 'anxiety-release', beat: 10, beatEnd: 6, carrier: 200, solfeggio: [396], background: 'ocean', minutes: 15, color: '#5EEAD4', category: 'meditate' },
+  { id: 'self-love', beat: 12, carrier: 220, solfeggio: [639], background: 'pad', minutes: 10, color: '#F472B6', category: 'manifest' },
+  { id: 'lucid-dreaming', beat: 7, beatEnd: 4, carrier: 180, solfeggio: [852], background: 'night', minutes: 30, color: '#A78BFA', category: 'sleep' },
+  { id: 'focus-flow', beat: 18, carrier: 240, solfeggio: [741], background: 'cafe', minutes: 25, color: '#FF7A3D', category: 'focus' },
+  { id: 'gamma-clarity', beat: 40, carrier: 260, solfeggio: [], background: 'white', minutes: 15, color: '#F0ABFC', category: 'focus' },
+  {
+    id: 'chakra-reset',
+    beat: 5,
+    carrier: 200,
+    solfeggio: [396],
+    stages: [396, 417, 528, 639, 741, 852, 963].map((hz, i) => ({ at: i * 3, solfeggio: [hz] })),
+    background: 'bowls',
+    minutes: 21,
+    color: '#FF7A3D',
+    category: 'meditate',
+  },
+];
+
+export function getProgram(id: string): Program | undefined {
+  return PROGRAMS.find((p) => p.id === id);
+}
+
+export function bandFor(hz: number): BandId {
+  if (hz < 4) return 'delta';
+  if (hz < 8) return 'theta';
+  if (hz < 13) return 'alpha';
+  if (hz < 30) return 'beta';
+  return 'gamma';
+}
+
+/** Builds an ad-hoc program from a single band, used by the mixer. */
+export function customProgram(opts: {
+  beat: number;
+  solfeggio: number[];
+  background: BackgroundId;
+  minutes: number;
+  carrier?: number;
+}): Program {
+  const band = BANDS.find((b) => b.id === bandFor(opts.beat))!;
+  return {
+    id: 'custom',
+    beat: opts.beat,
+    carrier: opts.carrier ?? 200,
+    solfeggio: opts.solfeggio,
+    background: opts.background,
+    minutes: opts.minutes,
+    color: band.color,
+    category: 'meditate',
+  };
+}
+
+/** Beat frequency at a point in a session (linear glide when beatEnd is set). */
+export function beatAt(p: Program, elapsedSec: number, totalSec: number): number {
+  if (p.beatEnd == null || totalSec <= 0) return p.beat;
+  const t = Math.min(1, Math.max(0, elapsedSec / totalSec));
+  return p.beat + (p.beatEnd - p.beat) * t;
+}
+
+/** Solfeggio layer at a point in a session (stages switch at their minute). */
+export function solfeggioAt(p: Program, elapsedSec: number): number[] {
+  if (!p.stages?.length) return p.solfeggio;
+  const min = elapsedSec / 60;
+  let current = p.stages[0].solfeggio;
+  for (const s of p.stages) if (min >= s.at) current = s.solfeggio;
+  return current;
+}
