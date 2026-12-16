@@ -1,0 +1,73 @@
+import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { IconChart, IconHome, IconJournal, IconUser, IconWave } from '@/components/icons';
+import { MiniPlayer } from '@/components/mini-player';
+import { T } from '@/components/ui';
+import { colors } from '@/theme/tokens';
+
+const ICONS = { index: IconHome, sound: IconWave, journal: IconJournal, insights: IconChart, you: IconUser } as const;
+const LABEL_KEYS = { index: 'tabs.home', sound: 'tabs.sound', journal: 'tabs.journal', insights: 'tabs.insights', you: 'tabs.you' } as const;
+
+/** Floating glass tab bar from the design. */
+function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  return (
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 8 }]}>
+      <MiniPlayer />
+      <View style={styles.bar}>
+        {state.routes.map((route, index) => {
+          const focused = state.index === index;
+          const name = route.name as keyof typeof ICONS;
+          const Icon = ICONS[name];
+          if (!Icon) return null;
+          const color = focused ? colors.text : colors.textMuted;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              onPress={() => {
+                if (!focused) navigateToTab(route.key);
+              }}
+              style={styles.item}>
+              <Icon color={focused ? colors.violet : colors.textMuted} />
+              <T v="small" style={{ fontSize: 11, color, marginTop: 3 }}>
+                {t(LABEL_KEYS[name])}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabLayout() {
+  return (
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <FloatingTabBar {...props} />}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="sound" />
+      <Tabs.Screen name="journal" />
+      <Tabs.Screen name="insights" />
+      <Tabs.Screen name="you" />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 16, right: 16, gap: 8 },
+  bar: {
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: 'rgba(24,22,36,0.94)',
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
+});

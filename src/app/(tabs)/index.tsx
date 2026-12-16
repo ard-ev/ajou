@@ -1,0 +1,228 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { usePlayer } from '@/audio/player';
+import { getProgram, PROGRAMS } from '@/audio/programs';
+import { Glow } from '@/components/glow';
+import { IconFlame, IconPen, IconPlay, IconUser, Logo } from '@/components/icons';
+import { Glass, hexA, IconButton, Row, Screen, T } from '@/components/ui';
+import { addCheckin } from '@/db/repo';
+import { useQuery } from '@/db/use-query';
+import { dailyPrompt } from '@/i18n';
+import { currentStreak } from '@/lib/activity';
+import { dayOfYear } from '@/lib/date';
+import { success } from '@/lib/haptics';
+import { useSettings } from '@/lib/settings';
+import { colors, fonts } from '@/theme/tokens';
+
+const MOODS = [1, 2, 3, 4, 5] as const;
+
+/** Today's program rotates through the non-sleep programs. */
+function todaysProgram() {
+  const pool = PROGRAMS.filter((p) => p.category !== 'sleep' && p.minutes <= 20);
+  return pool[dayOfYear() % pool.length];
+}
+
+export default function Home() {
+  const { t } = useTranslation();
+  const { prefs } = useSettings();
+  const player = usePlayer();
+  const streak = useQuery(currentStreak, [], 0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const today = todaysProgram();
+  const prompt = dailyPrompt(dayOfYear());
+
+  const play = (id: string) => {
+    const p = getProgram(id);
+    if (!p) return;
+    player.start(p);
+    router.push('/session');
+  };
+
+  const quickMood = async (m: number) => {
+    setPicked(m);
+    success(prefs.haptics);
+    await addCheckin({ mood: m, feelings: [], energy: null, sleep: null, stress: null, factors: [], note: null });
+  };
+
+  return (
+    <Screen>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Row gap={8}>
+          <Logo />
+          <T style={{ fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5 }}>aujou</T>
+        </Row>
+        <Row gap={10}>
+          <View style={styles.streak} accessibilityLabel={t('home.streak', { count: streak })}>
+            <IconFlame />
+            <T v="label">{streak}</T>
+          </View>
+          <IconButton accessibilityLabel={t('tabs.you')} onPress={() => router.navigate('/you')}>
+            <IconUser size={20} color={colors.text} />
+          </IconButton>
+        </Row>
+      </Row>
+
+      <T v="display" style={{ marginTop: 18 }}>
+        {t('home.title1')}
+        {'\n'}
+        <T v="displayItalic">{t('home.title2')}</T>
+      </T>
+
+      <View style={styles.hero}>
+        <Glow color={colors.violetDeep} size={300} opacity={0.9} style={{ right: -70, top: -60 }} />
+        <Glow color={colors.mint} size={200} opacity={0.5} style={{ right: -10, top: 30 }} />
+        <View style={{ padding: 20, gap: 16 }}>
+          <View>
+            <T v="eyebrow">{t('home.todays')}</T>
+            <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>
+              {t(`programs.${today.id}.name`)}
+            </T>
+            <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
+              {today.beat} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
+            </T>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => play(today.id)} style={styles.playBtn}>
+            <View style={styles.playIcon}>
+              <IconPlay />
+            </View>
+            <T v="label" style={{ color: colors.ink, fontSize: 15 }}>
+              {t('home.play')}
+            </T>
+          </Pressable>
+        </View>
+      </View>
+
+      <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
+        <T v="title">{t('home.vibe')}</T>
+        <Pressable onPress={() => router.push('/checkin')} hitSlop={10}>
+          <T v="small" style={{ color: colors.violetSoft }}>
+            {picked ? t('home.saved') : t('home.fullCheckin')}
+          </T>
+        </Pressable>
+      </Row>
+      <View style={styles.moodRow}>
+        {MOODS.map((m) => {
+          const on = picked === m;
+          return (
+            <Pressable
+              key={m}
+              accessibilityRole="button"
+              accessibilityLabel={t(`moodsA11y.${m}`)}
+              accessibilityState={{ selected: on }}
+              onPress={() => quickMood(m)}
+              style={[styles.mood, on && { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' }]}>
+              <T v="label" style={{ fontSize: 13 }}>
+                {t(`moods.${m}`)}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Row style={{ marginTop: 12 }}>
+        <QuickCard
+          title={t('home.focus')}
+          value="Beta 18 Hz"
+          sub={t('home.focusSub')}
+          color={colors.ember}
+          soft={colors.emberSoft}
+          onPress={() => play('focus-flow')}
+        />
+        <QuickCard
+          title={t('home.sleep')}
+          value="Delta 2 Hz"
+          sub={t('home.sleepSub')}
+          color={colors.mint}
+          soft={colors.mintSoft}
+          onPress={() => play('deep-sleep')}
+        />
+      </Row>
+
+      <Glass style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1 }}>
+          <T v="eyebrow">{t('home.prompt')}</T>
+          <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 24, marginTop: 4 }}>{prompt}</T>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.write')}
+          onPress={() => router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt } })}
+          style={styles.penBtn}>
+          <IconPen />
+        </Pressable>
+      </Glass>
+    </Screen>
+  );
+}
+
+function QuickCard(props: { title: string; value: string; sub: string; color: string; soft: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={props.onPress} style={{ flex: 1 }}>
+      <LinearGradient
+        colors={[hexA(props.color, 0.28), hexA(props.color, 0.06)]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 1 }}
+        style={[styles.quick, { borderColor: hexA(props.color, 0.35) }]}>
+        <T v="eyebrow" style={{ color: props.soft, letterSpacing: 1 }}>
+          {props.title}
+        </T>
+        <T style={{ fontFamily: fonts.semibold, fontSize: 20, marginTop: 4 }}>{props.value}</T>
+        <T v="small" style={{ color: props.soft, marginTop: 2 }}>
+          {props.sub}
+        </T>
+      </LinearGradient>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  hero: {
+    marginTop: 18,
+    minHeight: 190,
+    borderRadius: 28,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.glassStrong,
+  },
+  playBtn: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    paddingLeft: 6,
+    paddingRight: 20,
+    borderRadius: 24,
+    backgroundColor: colors.text,
+  },
+  playIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  moodRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  mood: {
+    flex: 1,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.glassStrong,
+    backgroundColor: colors.glass,
+  },
+  quick: { borderRadius: 22, padding: 16, borderWidth: 1 },
+  penBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center' },
+});
