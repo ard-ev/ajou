@@ -4,12 +4,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconChart, IconHome, IconJournal, IconUser, IconWave } from '@/components/icons';
+import { LiquidSurface } from '@/components/liquid';
 import { MiniPlayer } from '@/components/mini-player';
 import { T } from '@/components/ui';
 import { colors } from '@/theme/tokens';
 
 const ICONS = { index: IconHome, sound: IconWave, journal: IconJournal, insights: IconChart, you: IconUser } as const;
-const LABEL_KEYS = { index: 'tabs.home', sound: 'tabs.sound', journal: 'tabs.journal', insights: 'tabs.insights', you: 'tabs.you' } as const;
+const LABEL_KEYS = {
+  index: 'tabs.home',
+  sound: 'tabs.sound',
+  journal: 'tabs.journal',
+  insights: 'tabs.insights',
+  you: 'tabs.you',
+} as const;
 
 /** Floating glass tab bar from the design. */
 function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
@@ -18,7 +25,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 8 }]}>
       <MiniPlayer />
-      <View style={styles.bar}>
+      <LiquidSurface intensity={60} style={styles.bar}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const name = route.name as keyof typeof ICONS;
@@ -41,7 +48,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
             </Pressable>
           );
         })}
-      </View>
+      </LiquidSurface>
     </View>
   );
 }
@@ -63,9 +70,6 @@ const styles = StyleSheet.create({
   bar: {
     height: 68,
     borderRadius: 34,
-    backgroundColor: 'rgba(24,22,36,0.94)',
-    borderWidth: 1,
-    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
   },

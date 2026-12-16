@@ -2,11 +2,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { usePlayer } from '@/audio/player';
 import { getProgram, PROGRAMS } from '@/audio/programs';
 import { Glow } from '@/components/glow';
+import { LiquidSurface } from '@/components/liquid';
+import { PulseRing } from '@/components/sound-viz';
 import { IconFlame, IconPen, IconPlay, IconUser, Logo } from '@/components/icons';
 import { Glass, hexA, IconButton, Row, Screen, T } from '@/components/ui';
 import { addCheckin } from '@/db/repo';
@@ -15,10 +18,33 @@ import { dailyPrompt } from '@/i18n';
 import { currentStreak } from '@/lib/activity';
 import { dayOfYear } from '@/lib/date';
 import { success } from '@/lib/haptics';
+import { Parallax, Squish, TiltView } from '@/lib/motion';
 import { useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/theme/tokens';
 
 const MOODS = [1, 2, 3, 4, 5] as const;
+
+type Slot = 'morning' | 'day' | 'evening' | 'night' | 'low';
+const SUGGEST: Record<Slot, string[]> = {
+  morning: ['happiness', 'focus-flow', 'self-love', 'abundance', 'theta-drift'],
+  day: ['focus-flow', 'gamma-clarity', 'anxiety-release', 'love', 'theta-drift'],
+  evening: ['anxiety-release', 'third-eye', 'chakra-reset', 'love', 'theta-drift'],
+  night: ['sleep-meditation', 'deep-sleep', 'lucid-dreaming', 'anxiety-release'],
+  low: ['anxiety-release', 'self-love', 'happiness', 'theta-drift'],
+};
+
+/** Sound suggestions by time of day, or comforting ones after a low quick mood. */
+function suggestions(mood: number | null, exclude: string) {
+  const h = new Date().getHours();
+  const slot: Slot =
+    mood != null && mood <= 2 ? 'low' : h >= 5 && h < 11 ? 'morning' : h < 17 && h >= 11 ? 'day' : h >= 17 && h < 21 ? 'evening' : 'night';
+  const list = SUGGEST[slot]
+    .filter((id) => id !== exclude)
+    .map((id) => getProgram(id))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .slice(0, 4);
+  return { slot, list };
+}
 
 /** Today's program rotates through the non-sleep programs. */
 function todaysProgram() {
@@ -34,6 +60,7 @@ export default function Home() {
   const [picked, setPicked] = useState<number | null>(null);
   const today = todaysProgram();
   const prompt = dailyPrompt(dayOfYear());
+  const forYou = suggestions(picked, today.id);
 
   const play = (id: string) => {
     const p = getProgram(id);
@@ -56,10 +83,13 @@ export default function Home() {
           <T style={{ fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.5 }}>aujou</T>
         </Row>
         <Row gap={10}>
-          <View style={styles.streak} accessibilityLabel={t('home.streak', { count: streak })}>
+          <Squish
+            style={styles.streak}
+            accessibilityLabel={t('home.streak', { count: streak })}
+            onPress={() => router.navigate('/insights')}>
             <IconFlame />
             <T v="label">{streak}</T>
-          </View>
+          </Squish>
           <IconButton accessibilityLabel={t('tabs.you')} onPress={() => router.navigate('/you')}>
             <IconUser size={20} color={colors.text} />
           </IconButton>
@@ -72,29 +102,33 @@ export default function Home() {
         <T v="displayItalic">{t('home.title2')}</T>
       </T>
 
-      <View style={styles.hero}>
-        <Glow color={colors.violetDeep} size={300} opacity={0.9} style={{ right: -70, top: -60 }} />
-        <Glow color={colors.mint} size={200} opacity={0.5} style={{ right: -10, top: 30 }} />
-        <View style={{ padding: 20, gap: 16 }}>
-          <View>
-            <T v="eyebrow">{t('home.todays')}</T>
-            <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>
-              {t(`programs.${today.id}.name`)}
-            </T>
-            <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
-              {today.beat} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
-            </T>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => play(today.id)} style={styles.playBtn}>
-            <View style={styles.playIcon}>
-              <IconPlay />
+      <TiltView style={styles.heroWrap}>
+        <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
+          <Parallax depth={18} style={StyleSheet.absoluteFill}>
+            <Glow color={colors.violetDeep} size={300} opacity={0.9} style={{ right: -70, top: -60 }} />
+          </Parallax>
+          <Parallax depth={32} style={StyleSheet.absoluteFill}>
+            <Glow color={colors.mint} size={200} opacity={0.5} style={{ right: -10, top: 30 }} />
+          </Parallax>
+          <View style={{ padding: 20, gap: 16 }}>
+            <View>
+              <T v="eyebrow">{t('home.todays')}</T>
+              <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>{t(`programs.${today.id}.name`)}</T>
+              <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
+                {today.beat} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
+              </T>
             </View>
-            <T v="label" style={{ color: colors.ink, fontSize: 15 }}>
-              {t('home.play')}
-            </T>
-          </Pressable>
-        </View>
-      </View>
+            <Squish onPress={() => play(today.id)} style={styles.playBtn}>
+              <View style={styles.playIcon}>
+                <IconPlay />
+              </View>
+              <T v="label" style={{ color: colors.ink, fontSize: 15 }}>
+                {t('home.play')}
+              </T>
+            </Squish>
+          </View>
+        </LiquidSurface>
+      </TiltView>
 
       <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
         <T v="title">{t('home.vibe')}</T>
@@ -155,6 +189,57 @@ export default function Home() {
           <IconPen />
         </Pressable>
       </Glass>
+
+      <Row style={{ justifyContent: 'space-between', marginTop: 22 }}>
+        <View>
+          <T v="title">{t('home.forYou')}</T>
+          <T v="small" style={{ marginTop: 2 }}>
+            {t(`home.forYouSub.${forYou.slot}`)}
+          </T>
+        </View>
+        <Pressable onPress={() => router.navigate('/sound')} hitSlop={10} accessibilityRole="link">
+          <T v="small" style={{ color: colors.violetSoft }}>
+            {t('home.seeAll')}
+          </T>
+        </Pressable>
+      </Row>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -20, marginTop: 12 }}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        {forYou.list.map((p, i) => (
+          <Animated.View
+            key={`${forYou.slot}-${p.id}`}
+            entering={FadeInRight.delay(i * 70)
+              .springify()
+              .damping(16)}>
+            <Squish onPress={() => play(p.id)} accessibilityLabel={t(`programs.${p.id}.name`)}>
+              <LinearGradient
+                colors={[hexA(p.color, 0.32), hexA(p.color, 0.05)]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0.7, y: 1 }}
+                style={[styles.suggest, { borderColor: hexA(p.color, 0.35) }]}>
+                <View style={styles.suggestDot}>
+                  <PulseRing color={p.color} hz={p.beat} size={34} />
+                  <View style={[styles.suggestPlay, { backgroundColor: hexA(p.color, 0.3), borderColor: p.color }]}>
+                    <IconPlay size={10} color={p.color} />
+                  </View>
+                </View>
+                <T v="label" style={{ fontSize: 16, marginTop: 14 }} numberOfLines={1}>
+                  {t(`programs.${p.id}.name`)}
+                </T>
+                <T v="small" style={{ fontSize: 12, marginTop: 2 }} numberOfLines={2}>
+                  {t(`programs.${p.id}.desc`)}
+                </T>
+                <T v="label" style={{ color: p.color, marginTop: 'auto', fontSize: 13 }}>
+                  {p.beatEnd ? `${p.beat}→${p.beatEnd}` : p.beat} Hz · {p.minutes} {t('common.min')}
+                </T>
+              </LinearGradient>
+            </Squish>
+          </Animated.View>
+        ))}
+      </ScrollView>
     </Screen>
   );
 }
@@ -191,15 +276,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  hero: {
-    marginTop: 18,
-    minHeight: 190,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.glassStrong,
-  },
+  heroWrap: { marginTop: 18 },
+  suggest: { width: 168, height: 178, borderRadius: 24, borderWidth: 1, padding: 14 },
+  suggestDot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  suggestPlay: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  hero: { minHeight: 190, borderRadius: 28 },
   playBtn: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

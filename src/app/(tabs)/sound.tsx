@@ -1,8 +1,9 @@
 import Slider from '@react-native-community/slider';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
 import { usePlayer } from '@/audio/player';
 import {
@@ -16,10 +17,12 @@ import {
   type BandId,
   type Program,
 } from '@/audio/programs';
-import { IconPlay, IconTrash } from '@/components/icons';
+import { IconBack, IconPlay, IconTrash } from '@/components/icons';
+import { EqBars, LiveWave, PulseRing } from '@/components/sound-viz';
 import { Chip, Glass, hexA, IconButton, PillButton, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { addMix, deleteMix, listMixes } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
+import { Squish } from '@/lib/motion';
 import { colors, fonts } from '@/theme/tokens';
 
 type Category = Program['category'] | 'all';
@@ -36,6 +39,7 @@ export default function Sound() {
   const [solf, setSolf] = useState<number[]>([]);
   const [bg, setBg] = useState<BackgroundId>('rain');
   const [minutes, setMinutes] = useState(10);
+  const [step, setStep] = useState(1);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const mixes = useQuery(listMixes, [], []);
@@ -77,41 +81,59 @@ export default function Sound() {
         ))}
       </View>
       <View style={{ gap: 10, marginTop: 12 }}>
-        {programs.map((p) => (
-          <Pressable key={p.id} accessibilityRole="button" onPress={() => startProgram(p)}>
-            <Glass style={[styles.program, { borderColor: hexA(p.color, 0.3) }]}>
-              <View style={[styles.programDot, { backgroundColor: hexA(p.color, 0.25), borderColor: p.color }]}>
-                <IconPlay size={12} color={p.color} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T v="label" style={{ fontSize: 16 }}>
-                  {t(`programs.${p.id}.name`)}
-                </T>
-                <T v="small" numberOfLines={1}>
-                  {t(`programs.${p.id}.desc`)}
-                </T>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <T v="label" style={{ color: p.color }}>
-                  {p.beatEnd ? `${p.beat}→${p.beatEnd}` : p.beat} Hz
-                </T>
-                <T v="small" style={{ fontSize: 12 }}>
-                  {p.minutes} {t('common.min')}
-                </T>
-              </View>
-            </Glass>
-          </Pressable>
-        ))}
+        {programs.map((p, i) => {
+          const current = player.program?.id === p.id;
+          return (
+            <Animated.View
+              key={`${cat}-${p.id}`}
+              entering={FadeInDown.delay(i * 45)
+                .springify()
+                .damping(16)}
+              layout={LinearTransition.springify()}>
+              <Squish scaleTo={0.97} onPress={() => (current ? router.push('/session') : startProgram(p))}>
+                <Glass style={[styles.program, current && { borderWidth: 1, borderColor: hexA(p.color, 0.6) }]}>
+                  <View style={styles.dotWrap}>
+                    <PulseRing color={p.color} hz={p.beat} active={current ? player.playing : true} />
+                    <View style={[styles.programDot, { backgroundColor: hexA(p.color, 0.25), borderColor: p.color }]}>
+                      {current ? <EqBars color={p.color} playing={player.playing} /> : <IconPlay size={12} color={p.color} />}
+                    </View>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T v="label" style={{ fontSize: 16 }}>
+                      {t(`programs.${p.id}.name`)}
+                    </T>
+                    <T v="small" numberOfLines={1}>
+                      {t(`programs.${p.id}.desc`)}
+                    </T>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <T v="label" style={{ color: p.color }}>
+                      {p.beatEnd ? `${p.beat}→${p.beatEnd}` : p.beat} Hz
+                    </T>
+                    <T v="small" style={{ fontSize: 12 }}>
+                      {p.minutes} {t('common.min')}
+                    </T>
+                  </View>
+                </Glass>
+              </Squish>
+            </Animated.View>
+          );
+        })}
       </View>
       <T v="small" style={{ fontSize: 12, marginTop: 10, color: colors.textMuted }}>
         {t('sound.disclaimer')}
       </T>
 
       <SectionHeader title={t('sound.mixer')} />
-      <Glass style={{ gap: 14 }}>
-        <View>
-          <T v="eyebrow">{t('sound.waves')}</T>
-          <View style={[styles.wrap, { marginTop: 8 }]}>
+      <View style={{ gap: 10 }}>
+        <MixStep
+          n={1}
+          title={t('sound.waves')}
+          summary={`${t(`bands.${band}.name`)} · ${beat < 10 ? beat.toFixed(1) : Math.round(beat)} Hz`}
+          color={bandDef.color}
+          open={step === 1}
+          onToggle={() => setStep(step === 1 ? 0 : 1)}>
+          <View style={styles.wrap}>
             {BANDS.map((b) => (
               <Chip
                 key={b.id}
@@ -125,7 +147,10 @@ export default function Sound() {
               />
             ))}
           </View>
-          <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
+          <View style={{ marginTop: 10 }}>
+            <LiveWave hz={beat} color={bandDef.color} />
+          </View>
+          <Row style={{ marginTop: 4, justifyContent: 'space-between' }}>
             <T style={{ fontFamily: fonts.bold, fontSize: 28, color: bandDef.color }}>
               {beat < 10 ? beat.toFixed(1) : Math.round(beat)} Hz
             </T>
@@ -143,11 +168,19 @@ export default function Sound() {
             thumbTintColor={colors.text}
             accessibilityLabel={t('sound.beat')}
           />
-        </View>
+        </MixStep>
 
-        <View>
-          <T v="eyebrow">{t('sound.solfeggio')}</T>
-          <View style={[styles.wrap, { marginTop: 8 }]}>
+        <MixStep
+          n={2}
+          title={t('sound.solfeggio')}
+          summary={solf.length ? `${solf.join(' + ')} Hz` : t('sound.none')}
+          color={colors.pink}
+          open={step === 2}
+          onToggle={() => setStep(step === 2 ? 0 : 2)}>
+          <T v="small" style={{ marginBottom: 8 }}>
+            {t('sound.solfeggioHint')}
+          </T>
+          <View style={styles.wrap}>
             {SOLFEGGIO.map((hz) => (
               <Chip
                 key={hz}
@@ -158,31 +191,35 @@ export default function Sound() {
               />
             ))}
           </View>
-        </View>
+        </MixStep>
 
-        <View>
-          <T v="eyebrow">{t('sound.background')}</T>
-          <View style={[styles.wrap, { marginTop: 8 }]}>
+        <MixStep
+          n={3}
+          title={t('sound.background')}
+          summary={t(`backgrounds.${bg}`)}
+          color={colors.mint}
+          open={step === 3}
+          onToggle={() => setStep(step === 3 ? 0 : 3)}>
+          <View style={styles.wrap}>
             {BACKGROUNDS.map((b) => (
               <Chip key={b} label={t(`backgrounds.${b}`)} selected={bg === b} color={colors.mint} onPress={() => setBg(b)} />
             ))}
           </View>
-        </View>
+        </MixStep>
 
-        <View>
-          <T v="eyebrow">{t('sound.timer')}</T>
-          <View style={[styles.wrap, { marginTop: 8 }]}>
+        <MixStep
+          n={4}
+          title={t('sound.timer')}
+          summary={minutes === 0 ? '∞' : `${minutes} ${t('common.min')}`}
+          color={colors.ember}
+          open={step === 4}
+          onToggle={() => setStep(step === 4 ? 0 : 4)}>
+          <View style={styles.wrap}>
             {TIMER_OPTIONS.map((m) => (
-              <Chip
-                key={m}
-                label={m === 0 ? '∞' : `${m}`}
-                selected={minutes === m}
-                color={colors.ember}
-                onPress={() => setMinutes(m)}
-              />
+              <Chip key={m} label={m === 0 ? '∞' : `${m}`} selected={minutes === m} color={colors.ember} onPress={() => setMinutes(m)} />
             ))}
           </View>
-        </View>
+        </MixStep>
 
         <Row>
           <PillButton
@@ -208,7 +245,7 @@ export default function Sound() {
             <PillButton tone="light" label={t('common.save')} onPress={saveMix} disabled={!name.trim()} />
           </Row>
         )}
-      </Glass>
+      </View>
 
       <SectionHeader title={t('sound.mixes')} />
       {mixes.length === 0 ? (
@@ -249,9 +286,63 @@ export default function Sound() {
   );
 }
 
+/** One collapsible step of the mixer: header with current choice, content slides open. */
+function MixStep({
+  n,
+  title,
+  summary,
+  color,
+  open,
+  onToggle,
+  children,
+}: {
+  n: number;
+  title: string;
+  summary: string;
+  color: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const rot = useAnimatedStyle(() => ({ transform: [{ rotate: withSpring(open ? '90deg' : '-90deg', { damping: 14 }) }] }));
+  return (
+    <Animated.View layout={LinearTransition.springify().damping(18)}>
+      <Glass style={[{ paddingVertical: 12 }, open && { borderWidth: 1, borderColor: hexA(color, 0.45) }]}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle}>
+          <Row gap={12}>
+            <View style={[styles.stepNum, { backgroundColor: hexA(color, open ? 0.9 : 0.2), borderColor: color }]}>
+              <T v="label" style={{ fontSize: 13, color: open ? colors.ink : color }}>
+                {n}
+              </T>
+            </View>
+            <View style={{ flex: 1 }}>
+              <T v="eyebrow" style={{ fontSize: 11 }}>
+                {title}
+              </T>
+              <T v="label" style={{ fontSize: 16, marginTop: 2, color: open ? color : colors.text }} numberOfLines={1}>
+                {summary}
+              </T>
+            </View>
+            <Animated.View style={rot}>
+              <IconBack size={16} color={colors.textSoft} />
+            </Animated.View>
+          </Row>
+        </Pressable>
+        {open && (
+          <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={{ marginTop: 14 }}>
+            {children}
+          </Animated.View>
+        )}
+      </Glass>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  stepNum: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   program: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dotWrap: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   programDot: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   input: {
     flex: 1,
