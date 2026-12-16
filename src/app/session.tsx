@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLayout } from '@/lib/layout';
 import { num1 } from '@/lib/format';
 import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
@@ -36,6 +37,11 @@ function Session() {
   const insets = useSafeAreaInsets();
   const p = usePlayer();
   const [breathing, setBreathing] = useState(false);
+  const layout = useLayout();
+  // unfolded foldable / tablet in landscape: orb on the left, controls on the right
+  const twoPane = layout.wide && layout.landscape;
+  // cover screens and short phones: a smaller orb so the controls still fit
+  const orbScale = twoPane ? 1 : layout.height < 640 ? 0.72 : layout.height < 760 ? 0.86 : 1;
 
   if (!p.program) {
     return (
@@ -65,78 +71,91 @@ function Session() {
         <View style={{ width: 44 }} />
       </Row>
 
-      <PulsingOrb beat={p.beat} band={t(`bands.${band}.name`)} playing={p.playing} tint={p.program.color} breathing={breathing} />
+      <View style={twoPane ? styles.panes : styles.single}>
+        <View style={twoPane ? styles.paneLeft : undefined}>
+          <View style={orbScale < 1 ? { height: 296 * orbScale, justifyContent: 'center' } : undefined}>
+            <View style={orbScale < 1 ? { transform: [{ scale: orbScale }] } : undefined}>
+              <PulsingOrb beat={p.beat} band={t(`bands.${band}.name`)} playing={p.playing} tint={p.program.color} breathing={breathing} />
+            </View>
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38 }}>{t(`programs.${p.program.id}.name`)}</T>
+            <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
+              {p.mode === 'binaural'
+                ? `${t('player.left')} ${num1(left, i18n.language)} Hz · ${t('player.right')} ${num1(right, i18n.language)} Hz`
+                : `${p.program.carrier} Hz · ${num1(p.beat, i18n.language)} Hz ${t('player.isochronic').toLowerCase()}`}
+              {p.solfeggio.length ? ` · ${p.solfeggio.join(' + ')} Hz` : ''}
+            </T>
+          </View>
+        </View>
+        <View style={twoPane ? styles.paneRight : styles.fill}>
+          <Progress elapsed={p.elapsed} total={p.total} color={p.program.color} />
+          <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+            <T v="small">{formatClock(p.elapsed)}</T>
+            <T v="small">{remaining != null ? formatClock(remaining) : t('common.endless')}</T>
+          </Row>
 
-      <View style={{ alignItems: 'center' }}>
-        <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38 }}>{t(`programs.${p.program.id}.name`)}</T>
-        <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
-          {p.mode === 'binaural'
-            ? `${t('player.left')} ${num1(left, i18n.language)} Hz · ${t('player.right')} ${num1(right, i18n.language)} Hz`
-            : `${p.program.carrier} Hz · ${num1(p.beat, i18n.language)} Hz ${t('player.isochronic').toLowerCase()}`}
-          {p.solfeggio.length ? ` · ${p.solfeggio.join(' + ')} Hz` : ''}
-        </T>
+          <View style={{ marginTop: 14, gap: 8 }}>
+            <Segmented<ModeChoice>
+              value={p.modeChoice}
+              onChange={p.setModeChoice}
+              options={[
+                { value: 'auto', label: t('player.auto') },
+                { value: 'binaural', label: t('player.binaural') },
+                { value: 'isochronic', label: t('player.isochronic') },
+              ]}
+            />
+            <Row gap={6} style={{ justifyContent: 'center' }}>
+              {p.headphones ? <IconHeadphones /> : <IconSpeaker />}
+              <T v="small" style={{ fontSize: 12 }}>
+                {p.headphones ? t('player.headphones') : t('player.speaker')} ·{' '}
+                {p.mode === 'binaural' ? t('player.binauralHint') : t('player.isochronicHint')}
+              </T>
+            </Row>
+          </View>
+
+          <Glass style={{ marginTop: 12, gap: 6, paddingVertical: 10 }}>
+            <MixSlider
+              label={t('player.beat')}
+              value={p.mix.beat}
+              color={colors.violet}
+              onChange={(v) => p.setMix({ ...p.mix, beat: v })}
+            />
+            <MixSlider
+              label={t('player.solfeggio')}
+              value={p.mix.solfeggio}
+              color={colors.pink}
+              onChange={(v) => p.setMix({ ...p.mix, solfeggio: v })}
+            />
+            <MixSlider
+              label={t('player.background')}
+              value={p.mix.background}
+              color={colors.mint}
+              onChange={(v) => p.setMix({ ...p.mix, background: v })}
+            />
+          </Glass>
+
+          <Row style={{ marginTop: 'auto', justifyContent: 'space-between', paddingHorizontal: 8 }}>
+            <IconButton
+              size={52}
+              accessibilityLabel={t('player.breathe')}
+              onPress={() => setBreathing((b) => !b)}
+              style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}>
+              <IconBreath />
+            </IconButton>
+            <IconButton
+              size={84}
+              accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
+              onPress={p.togglePause}
+              style={styles.mainBtn}>
+              {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
+            </IconButton>
+            <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
+              <IconStop />
+            </IconButton>
+          </Row>
+        </View>
       </View>
-
-      <Progress elapsed={p.elapsed} total={p.total} color={p.program.color} />
-      <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-        <T v="small">{formatClock(p.elapsed)}</T>
-        <T v="small">{remaining != null ? formatClock(remaining) : t('common.endless')}</T>
-      </Row>
-
-      <View style={{ marginTop: 14, gap: 8 }}>
-        <Segmented<ModeChoice>
-          value={p.modeChoice}
-          onChange={p.setModeChoice}
-          options={[
-            { value: 'auto', label: t('player.auto') },
-            { value: 'binaural', label: t('player.binaural') },
-            { value: 'isochronic', label: t('player.isochronic') },
-          ]}
-        />
-        <Row gap={6} style={{ justifyContent: 'center' }}>
-          {p.headphones ? <IconHeadphones /> : <IconSpeaker />}
-          <T v="small" style={{ fontSize: 12 }}>
-            {p.headphones ? t('player.headphones') : t('player.speaker')} ·{' '}
-            {p.mode === 'binaural' ? t('player.binauralHint') : t('player.isochronicHint')}
-          </T>
-        </Row>
-      </View>
-
-      <Glass style={{ marginTop: 12, gap: 6, paddingVertical: 10 }}>
-        <MixSlider label={t('player.beat')} value={p.mix.beat} color={colors.violet} onChange={(v) => p.setMix({ ...p.mix, beat: v })} />
-        <MixSlider
-          label={t('player.solfeggio')}
-          value={p.mix.solfeggio}
-          color={colors.pink}
-          onChange={(v) => p.setMix({ ...p.mix, solfeggio: v })}
-        />
-        <MixSlider
-          label={t('player.background')}
-          value={p.mix.background}
-          color={colors.mint}
-          onChange={(v) => p.setMix({ ...p.mix, background: v })}
-        />
-      </Glass>
-
-      <Row style={{ marginTop: 'auto', justifyContent: 'space-between', paddingHorizontal: 8 }}>
-        <IconButton
-          size={52}
-          accessibilityLabel={t('player.breathe')}
-          onPress={() => setBreathing((b) => !b)}
-          style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}>
-          <IconBreath />
-        </IconButton>
-        <IconButton
-          size={84}
-          accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
-          onPress={p.togglePause}
-          style={styles.mainBtn}>
-          {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
-        </IconButton>
-        <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
-          <IconStop />
-        </IconButton>
-      </Row>
     </View>
   );
 }
@@ -285,6 +304,11 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night, paddingHorizontal: 20 },
+  fill: { flex: 1 },
+  single: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  panes: { flex: 1, flexDirection: 'row', gap: 40, width: '100%', maxWidth: 1080, alignSelf: 'center', alignItems: 'center' },
+  paneLeft: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  paneRight: { flex: 1, maxWidth: 480, alignSelf: 'stretch', justifyContent: 'center' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   orbWrap: { marginTop: 16, alignSelf: 'center', width: 280, height: 280, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },

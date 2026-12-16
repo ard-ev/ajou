@@ -12,6 +12,7 @@ import { Glass, PillButton, Row, Screen, T } from '@/components/ui';
 import { deleteJournal, listJournal } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { dailyPrompt } from '@/i18n';
+import { Grid, useLayout } from '@/lib/layout';
 import { dayOfYear } from '@/lib/date';
 import { Squish } from '@/lib/motion';
 import { MAX_NAME } from '@/lib/sanitize';
@@ -21,6 +22,7 @@ import { colors, fonts, moodColors } from '@/theme/tokens';
 
 export default function Journal() {
   const { t, i18n } = useTranslation();
+  const { columns } = useLayout();
   const { prefs } = useSettings();
   const insets = useSafeAreaInsets();
   const player = usePlayer();
@@ -93,7 +95,7 @@ export default function Journal() {
             {t('journal.empty')}
           </T>
         ) : (
-          <View style={{ gap: 10, marginTop: 16 }}>
+          <Grid columns={Math.min(columns, 2)} style={{ marginTop: 16 }}>
             {entries.map((e) => (
               <SwipeRow
                 key={e.id}
@@ -124,7 +126,7 @@ export default function Journal() {
                 </Glass>
               </SwipeRow>
             ))}
-          </View>
+          </Grid>
         )}
       </Screen>
       {menu && (

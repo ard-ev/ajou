@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
+import { Grid, useLayout } from '@/lib/layout';
 import { num, num1 } from '@/lib/format';
 import { usePlayer } from '@/audio/player';
 import {
@@ -48,6 +49,7 @@ function parseMix(raw: string): MixConfig | null {
 
 export default function Sound() {
   const { t, i18n } = useTranslation();
+  const { columns } = useLayout();
   const player = usePlayer();
   const [cat, setCat] = useState<Category>('all');
   const [band, setBand] = useState<BandId>('theta');
@@ -99,7 +101,7 @@ export default function Sound() {
           />
         ))}
       </View>
-      <View style={{ gap: 10, marginTop: 12 }}>
+      <Grid columns={columns} style={{ marginTop: 12 }}>
         {programs.map((p, i) => {
           const current = player.program?.id === p.id;
           return (
@@ -138,7 +140,7 @@ export default function Sound() {
             </Animated.View>
           );
         })}
-      </View>
+      </Grid>
       <T v="small" style={{ fontSize: 12, marginTop: 10, color: colors.textMuted }}>
         {t('sound.disclaimer')}
       </T>
@@ -283,7 +285,7 @@ export default function Sound() {
       {mixes.length === 0 ? (
         <T v="small">{t('sound.noMixes')}</T>
       ) : (
-        <View style={{ gap: 10 }}>
+        <Grid columns={columns}>
           {mixes.map((m) => {
             const cfg = parseMix(m.config);
             if (!cfg) return null;
@@ -314,7 +316,7 @@ export default function Sound() {
               </Glass>
             );
           })}
-        </View>
+        </Grid>
       )}
     </Screen>
   );

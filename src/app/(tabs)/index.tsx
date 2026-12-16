@@ -21,6 +21,7 @@ import { currentStreak } from '@/lib/activity';
 import { dayOfYear } from '@/lib/date';
 import { success } from '@/lib/haptics';
 import { Parallax, Squish, TiltView } from '@/lib/motion';
+import { Split, useLayout } from '@/lib/layout';
 import { useSettings } from '@/lib/settings';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -57,6 +58,7 @@ function todaysProgram() {
 
 export default function Home() {
   const { t, i18n } = useTranslation();
+  const layout = useLayout();
   const { prefs } = useSettings();
   const player = usePlayer();
   const streak = useQuery(currentStreak, [], 0);
@@ -106,93 +108,111 @@ export default function Home() {
         <T v="displayItalic">{headline[1]}</T>
       </T>
 
-      <TiltView style={styles.heroWrap}>
-        <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
-          <Parallax depth={18} style={StyleSheet.absoluteFill}>
-            <DriftGlow color={colors.violetDeep} size={300} opacity={0.9} range={36} duration={8000} style={{ right: -70, top: -60 }} />
-          </Parallax>
-          <Parallax depth={32} style={StyleSheet.absoluteFill}>
-            <DriftGlow color={colors.mint} size={200} opacity={0.5} range={50} duration={10500} style={{ right: -10, top: 30 }} />
-          </Parallax>
-          <View style={{ padding: 20, gap: 16 }}>
-            <View>
-              <T v="eyebrow">{t('home.todays')}</T>
-              <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>{t(`programs.${today.id}.name`)}</T>
-              <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
-                {num(today.beat, i18n.language)} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
-              </T>
+      <Split
+        left={
+          <>
+            <TiltView style={styles.heroWrap}>
+              <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
+                <Parallax depth={18} style={StyleSheet.absoluteFill}>
+                  <DriftGlow
+                    color={colors.violetDeep}
+                    size={300}
+                    opacity={0.9}
+                    range={36}
+                    duration={8000}
+                    style={{ right: -70, top: -60 }}
+                  />
+                </Parallax>
+                <Parallax depth={32} style={StyleSheet.absoluteFill}>
+                  <DriftGlow color={colors.mint} size={200} opacity={0.5} range={50} duration={10500} style={{ right: -10, top: 30 }} />
+                </Parallax>
+                <View style={{ padding: 20, gap: 16 }}>
+                  <View>
+                    <T v="eyebrow">{t('home.todays')}</T>
+                    <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 }}>
+                      {t(`programs.${today.id}.name`)}
+                    </T>
+                    <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
+                      {num(today.beat, i18n.language)} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
+                    </T>
+                  </View>
+                  <Squish onPress={() => play(today.id)} style={styles.playBtn}>
+                    <View style={styles.playIcon}>
+                      <IconPlay />
+                    </View>
+                    <T v="label" style={{ color: colors.ink, fontSize: 15 }}>
+                      {t('home.play')}
+                    </T>
+                  </Squish>
+                </View>
+              </LiquidSurface>
+            </TiltView>
+          </>
+        }
+        right={
+          <>
+            <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
+              <T v="title">{t('home.vibe')}</T>
+              <Pressable onPress={() => router.push('/checkin')} hitSlop={10}>
+                <T v="small" style={{ color: colors.violetSoft }}>
+                  {picked ? t('home.saved') : t('home.fullCheckin')}
+                </T>
+              </Pressable>
+            </Row>
+            <View style={styles.moodRow}>
+              {MOODS.map((m) => {
+                const on = picked === m;
+                return (
+                  <Pressable
+                    key={m}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(`moodsA11y.${m}`)}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => quickMood(m)}
+                    style={[styles.mood, on && { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' }]}>
+                    <T v="label" style={{ fontSize: 13 }}>
+                      {t(`moods.${m}`)}
+                    </T>
+                  </Pressable>
+                );
+              })}
             </View>
-            <Squish onPress={() => play(today.id)} style={styles.playBtn}>
-              <View style={styles.playIcon}>
-                <IconPlay />
+
+            <Row style={{ marginTop: 12 }}>
+              <QuickCard
+                title={t('home.focus')}
+                value={`${t('bands.beta.name')} 18 Hz`}
+                sub={t('home.focusSub')}
+                color={colors.ember}
+                soft={colors.emberSoft}
+                onPress={() => play('focus-flow')}
+              />
+              <QuickCard
+                title={t('home.sleep')}
+                value={`${t('bands.delta.name')} 2 Hz`}
+                sub={t('home.sleepSub')}
+                color={colors.mint}
+                soft={colors.mintSoft}
+                onPress={() => play('deep-sleep')}
+              />
+            </Row>
+
+            <Glass style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ flex: 1 }}>
+                <T v="eyebrow">{t('home.prompt')}</T>
+                <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 24, marginTop: 4 }}>{prompt}</T>
               </View>
-              <T v="label" style={{ color: colors.ink, fontSize: 15 }}>
-                {t('home.play')}
-              </T>
-            </Squish>
-          </View>
-        </LiquidSurface>
-      </TiltView>
-
-      <Row style={{ justifyContent: 'space-between', marginTop: 18 }}>
-        <T v="title">{t('home.vibe')}</T>
-        <Pressable onPress={() => router.push('/checkin')} hitSlop={10}>
-          <T v="small" style={{ color: colors.violetSoft }}>
-            {picked ? t('home.saved') : t('home.fullCheckin')}
-          </T>
-        </Pressable>
-      </Row>
-      <View style={styles.moodRow}>
-        {MOODS.map((m) => {
-          const on = picked === m;
-          return (
-            <Pressable
-              key={m}
-              accessibilityRole="button"
-              accessibilityLabel={t(`moodsA11y.${m}`)}
-              accessibilityState={{ selected: on }}
-              onPress={() => quickMood(m)}
-              style={[styles.mood, on && { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' }]}>
-              <T v="label" style={{ fontSize: 13 }}>
-                {t(`moods.${m}`)}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Row style={{ marginTop: 12 }}>
-        <QuickCard
-          title={t('home.focus')}
-          value={`${t('bands.beta.name')} 18 Hz`}
-          sub={t('home.focusSub')}
-          color={colors.ember}
-          soft={colors.emberSoft}
-          onPress={() => play('focus-flow')}
-        />
-        <QuickCard
-          title={t('home.sleep')}
-          value={`${t('bands.delta.name')} 2 Hz`}
-          sub={t('home.sleepSub')}
-          color={colors.mint}
-          soft={colors.mintSoft}
-          onPress={() => play('deep-sleep')}
-        />
-      </Row>
-
-      <Glass style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ flex: 1 }}>
-          <T v="eyebrow">{t('home.prompt')}</T>
-          <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 24, marginTop: 4 }}>{prompt}</T>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.write')}
-          onPress={() => router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt } })}
-          style={styles.penBtn}>
-          <IconPen />
-        </Pressable>
-      </Glass>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('home.write')}
+                onPress={() => router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt } })}
+                style={styles.penBtn}>
+                <IconPen />
+              </Pressable>
+            </Glass>
+          </>
+        }
+      />
 
       <Row style={{ justifyContent: 'space-between', marginTop: 22 }}>
         <View>
@@ -207,7 +227,10 @@ export default function Home() {
           </T>
         </Pressable>
       </Row>
-      <HScroll itemWidth={168} style={{ marginHorizontal: -20, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
+      <HScroll
+        itemWidth={168}
+        style={{ marginHorizontal: -layout.pad, marginTop: 12 }}
+        contentContainerStyle={{ paddingHorizontal: layout.pad }}>
         {forYou.list.map((p, i) => (
           <Animated.View
             key={`${forYou.slot}-${p.id}`}
