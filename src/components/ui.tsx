@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type PressableProps,
   type StyleProp,
   type TextProps,
@@ -16,6 +17,7 @@ import { colors, fonts, radius } from '@/theme/tokens';
 
 import { usePlayer } from '@/audio/player';
 import { notifyChanged } from '@/db/repo';
+import { useLayout } from '@/lib/layout';
 import { Squish } from '@/lib/motion';
 import { useSettings } from '@/lib/settings';
 
@@ -39,7 +41,11 @@ const variants: Record<Variant, TextStyle> = {
 };
 
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
-  return <Text {...rest} style={[variants[v], style]} />;
+  // cover screens of foldables and flips (< 360 pt wide): headlines a size smaller so they don't wrap word by word
+  const narrow = useWindowDimensions().width < 360;
+  const shrink =
+    narrow && (v === 'display' || v === 'displayItalic') ? styles.displayNarrow : narrow && v === 'number' ? styles.numberNarrow : null;
+  return <Text {...rest} style={[variants[v], shrink, style]} />;
 }
 
 // ---- layout ----------------------------------------------------------------
@@ -57,6 +63,7 @@ export function Screen({
   padBottom?: number;
 }) {
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   const { program } = usePlayer();
   // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
   const tabClearance = Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
@@ -70,7 +77,17 @@ export function Screen({
   };
   const glowColor = { violet: colors.violetDeep, pink: colors.pink, mint: colors.mint, ember: colors.ember }[glow];
   const body = (
-    <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: tabClearance + padBottom }}>{children}</View>
+    <View
+      style={{
+        paddingTop: insets.top + 12,
+        paddingHorizontal: layout.pad,
+        paddingBottom: tabClearance + padBottom,
+        width: '100%',
+        maxWidth: layout.contentMax,
+        alignSelf: 'center',
+      }}>
+      {children}
+    </View>
   );
   return (
     <View style={styles.screen}>
@@ -268,6 +285,8 @@ export function hexA(hex: string, a: number) {
 }
 
 const styles = StyleSheet.create({
+  displayNarrow: { fontSize: 34, lineHeight: 37 },
+  numberNarrow: { fontSize: 24 },
   screen: { flex: 1, backgroundColor: colors.night },
   glass: { borderRadius: radius.md, padding: 16 },
   iconBtn: {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { useLayout } from '@/lib/layout';
 import { num1 } from '@/lib/format';
 import { Glass, Row, Screen, Segmented, T } from '@/components/ui';
 import { listCheckins, listJournal, listSessions } from '@/db/repo';
@@ -41,7 +42,7 @@ function bucket(days: DayStat[], period: Period, locale: string): Point[] {
 
 export default function Insights() {
   const { t, i18n } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { contentWidth } = useLayout();
   const [period, setPeriod] = useState<Period>('week');
 
   const data = useQuery(
@@ -70,7 +71,7 @@ export default function Insights() {
     null,
   );
 
-  const chartW = Math.min(width, 520) - 40 - 32;
+  const chartW = contentWidth - 32;
   const points = data ? bucket(data.days, period, i18n.language) : [];
   const hasMood = points.some((p) => p.mood != null);
 

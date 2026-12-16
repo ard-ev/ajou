@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import '@/i18n';
 import { PlayerProvider } from '@/audio/player';
 import { TiltProvider } from '@/lib/motion';
+import { OrientationPolicy } from '@/lib/orientation';
 import { NotificationSync } from '@/notifications/sync';
 import { SettingsProvider, useSettings } from '@/lib/settings';
 import { colors } from '@/theme/tokens';
@@ -64,6 +65,7 @@ function Root() {
   return (
     <>
       <NotificationSync />
+      <OrientationPolicy />
       <Stack
         screenOptions={{
           headerShown: false,
