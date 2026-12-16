@@ -113,7 +113,7 @@ function Checkin() {
           ))}
         </View>
 
-        <View style={{ gap: 12, marginTop: 18 }}>
+        <View style={{ gap: 18, marginTop: 20 }}>
           <DotScale label={t('checkin.energy')} value={energy} onChange={setEnergy} color={colors.ember} />
           <DotScale label={t('checkin.sleep')} value={sleep} onChange={setSleep} color={colors.mint} />
           <DotScale label={t('checkin.stress')} value={stress} onChange={setStress} color={colors.pink} />

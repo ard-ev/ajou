@@ -225,23 +225,41 @@ export function DotScale({
   color: string;
 }) {
   return (
-    <Row gap={10}>
-      <T v="small" style={{ width: 70 }}>
-        {label}
-      </T>
-      <Row gap={6} style={{ flex: 1 }}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable
-            key={n}
-            accessibilityRole="button"
-            accessibilityLabel={`${label} ${n}`}
-            onPress={() => onChange(n)}
-            hitSlop={{ top: 16, bottom: 16 }}
-            style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: value != null && n <= value ? color : 'rgba(255,255,255,0.1)' }}
-          />
-        ))}
+    <View style={{ gap: 8 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="label" style={{ fontSize: 15 }}>
+          {label}
+        </T>
+        <T v="small" style={{ color: value != null ? color : colors.textMuted }}>
+          {value != null ? `${value}/5` : '–'}
+        </T>
       </Row>
-    </Row>
+      <Row gap={8}>
+        {[1, 2, 3, 4, 5].map((n) => {
+          const on = value != null && n <= value;
+          return (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${n}`}
+              accessibilityState={{ selected: value === n }}
+              onPress={() => onChange(n)}
+              style={({ pressed }) => [
+                styles.scaleStep,
+                {
+                  backgroundColor: on ? hexA(color, 0.28 + n * 0.12) : 'rgba(255,255,255,0.06)',
+                  borderColor: value === n ? color : on ? hexA(color, 0.5) : colors.border,
+                  transform: [{ scale: pressed ? 0.94 : 1 }],
+                },
+              ]}>
+              <T v="label" style={{ color: on ? colors.text : colors.textMuted }}>
+                {n}
+              </T>
+            </Pressable>
+          );
+        })}
+      </Row>
+    </View>
   );
 }
 
@@ -251,6 +269,7 @@ export function hexA(hex: string, a: number) {
 }
 
 const styles = StyleSheet.create({
+  scaleStep: { flex: 1, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: colors.night },
   glass: { borderRadius: radius.md, padding: 16 },
   iconBtn: {
