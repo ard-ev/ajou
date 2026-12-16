@@ -239,6 +239,11 @@ const fr: Strings = {
     body: "Aujou joue des sons et des battements pour te détendre. Ce n'est pas un dispositif médical et il ne soigne rien. En cas d'épilepsie, de pacemaker ou de problème cardiaque, parles-en d'abord à un médecin. N'écoute pas en conduisant. Garde un volume bas.",
     ok: "C'est noté",
   },
+  widgets: {
+    streak: "jours d'affilée",
+    week: 'Ta semaine',
+    minutes: 'min cette semaine',
+  },
   notif: {
     reminderTitle: "C'est l'heure de ton vibe check",
     reminderBody: '30 secondes. Comment tu vas, vraiment ?',

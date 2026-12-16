@@ -239,6 +239,11 @@ const de: Strings = {
     body: 'Aujou spielt Töne und Beats zur Entspannung. Es ist kein Medizinprodukt und behandelt nichts. Bei Epilepsie, Herzschrittmacher oder Herzproblemen sprich vorher mit einer Ärztin oder einem Arzt. Nicht beim Autofahren hören. Lautstärke niedrig halten.',
     ok: 'Verstanden',
   },
+  widgets: {
+    streak: 'Tage in Folge',
+    week: 'Deine Woche',
+    minutes: 'Min. diese Woche',
+  },
   notif: {
     reminderTitle: 'Zeit für deinen Vibe-Check',
     reminderBody: '30 Sekunden. Wie geht es dir wirklich?',

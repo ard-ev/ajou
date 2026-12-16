@@ -239,6 +239,11 @@ const it: Strings = {
     body: 'Aujou riproduce toni e battimenti per rilassarti. Non è un dispositivo medico e non cura nulla. Se hai epilessia, un pacemaker o problemi di cuore, parlane prima con un medico. Non ascoltarlo mentre guidi. Tieni il volume basso.',
     ok: 'Ho capito',
   },
+  widgets: {
+    streak: 'giorni di fila',
+    week: 'La tua settimana',
+    minutes: 'min questa settimana',
+  },
   notif: {
     reminderTitle: 'È ora del tuo vibe check',
     reminderBody: '30 secondi. Come stai davvero?',

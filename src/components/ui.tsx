@@ -66,7 +66,9 @@ export function Screen({
   const layout = useLayout();
   const { program } = usePlayer();
   // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
-  const tabClearance = Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
+  const tabClearance = layout.rail
+    ? Math.max(insets.bottom, 12) + (program ? 72 : 0)
+    : Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
   const { reload } = useSettings();
   // pull down to reload: re-read settings and data, then remount the page so everything starts fresh
   const [generation, setGeneration] = useState(0);
@@ -90,7 +92,7 @@ export function Screen({
     </View>
   );
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingRight: layout.railSpace }]}>
       <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
       <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
       <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />

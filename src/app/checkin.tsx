@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -31,7 +31,9 @@ function Checkin() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { prefs } = useSettings();
-  const [mood, setMood] = useState<number | null>(null);
+  // a widget can open the check-in with a mood already picked (aujou://checkin?mood=3); accept 1–5 only
+  const { mood: moodParam } = useLocalSearchParams<{ mood?: string }>();
+  const [mood, setMood] = useState<number | null>(/^[1-5]$/.test(moodParam ?? '') ? Number(moodParam) : null);
   const [feelings, setFeelings] = useState<string[]>([]);
   const [factors, setFactors] = useState<string[]>([]);
   const [energy, setEnergy] = useState<number | null>(null);

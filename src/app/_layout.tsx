@@ -19,6 +19,7 @@ import { PlayerProvider } from '@/audio/player';
 import { TiltProvider } from '@/lib/motion';
 import { OrientationPolicy } from '@/lib/orientation';
 import { NotificationSync } from '@/notifications/sync';
+import { WidgetSync } from '@/widgets/sync';
 import { SettingsProvider, useSettings } from '@/lib/settings';
 import { colors } from '@/theme/tokens';
 
@@ -66,6 +67,7 @@ function Root() {
     <>
       <NotificationSync />
       <OrientationPolicy />
+      <WidgetSync />
       <Stack
         screenOptions={{
           headerShown: false,

@@ -239,6 +239,11 @@ const es: Strings = {
     body: 'Aujou reproduce tonos y pulsos para relajarte. No es un producto sanitario y no trata nada. Si tienes epilepsia, marcapasos o problemas de corazón, habla antes con un médico. No lo escuches mientras conduces. Mantén el volumen bajo.',
     ok: 'Entendido',
   },
+  widgets: {
+    streak: 'días seguidos',
+    week: 'Tu semana',
+    minutes: 'min esta semana',
+  },
   notif: {
     reminderTitle: 'Hora de tu vibe check',
     reminderBody: '30 segundos. ¿Cómo estás de verdad?',

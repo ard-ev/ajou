@@ -9,16 +9,25 @@ import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react
  */
 export type SizeClass = 'compact' | 'medium' | 'expanded';
 
+export const RAIL_WIDTH = 76;
+
 export function useLayout() {
   const { width, height } = useWindowDimensions();
-  const size: SizeClass = width >= 840 ? 'expanded' : width >= 600 ? 'medium' : 'compact';
+  // screens that are clearly wider than a normal phone: foldable iPhone (upright, but wide), unfolded Galaxy Fold,
+  // landscape, tablets. The tab bar becomes a vertical rail on the right (where the status icons sit on those
+  // devices), so the content keeps the full height. Normal phones (~0.46) and Fold cover screens keep the bottom bar.
+  const rail = width >= 460 && width / height >= 0.6;
+  const railSpace = rail ? RAIL_WIDTH + 24 : 0;
+  // size classes go by the space left for content, so a rail never squeezes two columns into a narrow area
+  const available = width - railSpace;
+  const size: SizeClass = available >= 840 ? 'expanded' : available >= 600 ? 'medium' : 'compact';
   const wide = size !== 'compact';
   // cover screens of folds and flips are narrow and/or short
   const narrow = width < 360;
   const short = height < 700;
   const pad = narrow ? 14 : wide ? 32 : 20;
-  const contentMax = size === 'expanded' ? 1080 : size === 'medium' ? 760 : width;
-  const contentWidth = Math.min(width, contentMax) - pad * 2;
+  const contentMax = size === 'expanded' ? 1080 : size === 'medium' ? 760 : available;
+  const contentWidth = Math.min(available, contentMax) - pad * 2;
   return {
     width,
     height,
@@ -31,6 +40,8 @@ export function useLayout() {
     contentMax,
     contentWidth,
     columns: size === 'expanded' ? 3 : size === 'medium' ? 2 : 1,
+    rail,
+    railSpace,
   };
 }
 
@@ -59,7 +70,20 @@ export function Grid({
 }
 
 /** Two columns side by side on wide screens, stacked on phones. */
-export function Split({ left, right, gap = 24, ratio = 1 }: { left: ReactNode; right: ReactNode; gap?: number; ratio?: number }) {
+export function Split({
+  left,
+  right,
+  gap = 24,
+  ratio = 1,
+  stretch = false,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+  gap?: number;
+  ratio?: number;
+  /** both columns as tall as the taller one */
+  stretch?: boolean;
+}) {
   const { wide } = useLayout();
   if (!wide)
     return (
@@ -69,7 +93,7 @@ export function Split({ left, right, gap = 24, ratio = 1 }: { left: ReactNode; r
       </>
     );
   return (
-    <View style={{ flexDirection: 'row', gap, alignItems: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', gap, alignItems: stretch ? 'stretch' : 'flex-start' }}>
       <View style={{ flex: ratio, minWidth: 0 }}>{left}</View>
       <View style={{ flex: 1, minWidth: 0 }}>{right}</View>
     </View>
