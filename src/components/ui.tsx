@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -16,10 +15,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius } from '@/theme/tokens';
 
 import { usePlayer } from '@/audio/player';
+import { notifyChanged } from '@/db/repo';
 import { Squish } from '@/lib/motion';
+import { useSettings } from '@/lib/settings';
 
 import { DriftGlow, FlowGradient } from './glow';
 import { LiquidSurface } from './liquid';
+import { PullRefreshScroll } from './pull-refresh';
 
 // ---- text ------------------------------------------------------------------
 
@@ -58,6 +60,14 @@ export function Screen({
   const { program } = usePlayer();
   // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
   const tabClearance = Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
+  const { reload } = useSettings();
+  // pull down to reload: re-read settings and data, then remount the page so everything starts fresh
+  const [generation, setGeneration] = useState(0);
+  const refresh = async () => {
+    await reload();
+    notifyChanged();
+    setGeneration((g) => g + 1);
+  };
   const glowColor = { violet: colors.violetDeep, pink: colors.pink, mint: colors.mint, ember: colors.ember }[glow];
   const body = (
     <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: tabClearance + padBottom }}>{children}</View>
@@ -68,9 +78,9 @@ export function Screen({
       <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
       <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
       {scroll ? (
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {body}
-        </ScrollView>
+        <PullRefreshScroll onRefresh={refresh} topOffset={insets.top}>
+          <View key={generation}>{body}</View>
+        </PullRefreshScroll>
       ) : (
         body
       )}

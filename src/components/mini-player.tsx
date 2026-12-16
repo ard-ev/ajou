@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { num1 } from '@/lib/format';
 import { usePlayer } from '@/audio/player';
 import { formatClock } from '@/lib/date';
 import { colors } from '@/theme/tokens';
@@ -13,7 +14,7 @@ import { IconButton, T } from './ui';
 /** Small "now playing" bar above the tab bar while a session runs. */
 export function MiniPlayer() {
   const p = usePlayer();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!p.program) return null;
   const remaining = p.total > 0 ? p.total - p.elapsed : p.elapsed;
   return (
@@ -25,7 +26,7 @@ export function MiniPlayer() {
             {t(`programs.${p.program.id}.name`)}
           </T>
           <T v="small" style={{ fontSize: 12 }}>
-            {p.beat.toFixed(1)} Hz · {formatClock(remaining)}
+            {num1(p.beat, i18n.language)} Hz · {formatClock(remaining)}
           </T>
         </View>
         <IconButton size={40} onPress={p.togglePause} accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}>

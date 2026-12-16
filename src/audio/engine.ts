@@ -55,6 +55,8 @@ export class AudioEngine {
     return this.ctx != null;
   }
 
+  private noBeat = false;
+
   async start(opts: {
     carrier: number;
     beat: number;
@@ -63,9 +65,12 @@ export class AudioEngine {
     background: BackgroundId;
     mix: Mix;
     bowl?: number;
+    /** no brainwave beat at all: only Solfeggio and/or background */
+    noBeat?: boolean;
   }) {
     await this.stop(0);
     this.bowlRoot = opts.bowl ?? 110;
+    this.noBeat = !!opts.noBeat;
     const ctx = new AudioContext();
     this.ctx = ctx;
     if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
@@ -82,7 +87,7 @@ export class AudioEngine {
 
     // Beat layer
     this.beatBus = ctx.createGain();
-    this.beatBus.gain.value = this.curve(opts.mix.beat) * 0.5;
+    this.beatBus.gain.value = this.noBeat ? 0 : this.curve(opts.mix.beat) * 0.5;
     this.beatBus.connect(this.master);
 
     this.binauralGain = ctx.createGain();
@@ -212,7 +217,7 @@ export class AudioEngine {
     this.mix = mix;
     if (!ctx) return;
     const t = ctx.currentTime + 0.15;
-    this.beatBus.gain.linearRampToValueAtTime(this.curve(mix.beat) * 0.5, t);
+    this.beatBus.gain.linearRampToValueAtTime(this.noBeat ? 0 : this.curve(mix.beat) * 0.5, t);
     this.solfBus.gain.linearRampToValueAtTime(this.curve(mix.solfeggio) * 0.25, t);
     this.bgBus.gain.linearRampToValueAtTime(this.curve(mix.background) * 0.6, t);
   }

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Aujou",
+    "NSFaceIDUsageDescription": "Aujou utilise Face ID pour verrouiller ton journal."
+  },
+  "android": {
+    "app_name": "Aujou"
+  }
+}

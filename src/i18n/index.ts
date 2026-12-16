@@ -46,17 +46,17 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-/** Prompt of the day in the current language. */
-export function dailyPrompt(dayIndex: number): string {
+/** Prompt of the day. Pass the language from useTranslation so a component re-renders when it changes. */
+export function dailyPrompt(dayIndex: number, lng: string = i18n.language): string {
   // eslint-disable-next-line import/no-named-as-default-member
-  const list = i18n.t('prompts', { returnObjects: true }) as unknown as string[];
+  const list = i18n.t('prompts', { lng, returnObjects: true }) as unknown as string[];
   return list[dayIndex % list.length];
 }
 
 /** Home headline for the day (two lines), rotates through the list. */
-export function dailyHeadline(dayIndex: number): [string, string] {
+export function dailyHeadline(dayIndex: number, lng: string = i18n.language): [string, string] {
   // eslint-disable-next-line import/no-named-as-default-member
-  const list = i18n.t('headlines', { returnObjects: true }) as unknown as [string, string][];
+  const list = i18n.t('headlines', { lng, returnObjects: true }) as unknown as [string, string][];
   return Array.isArray(list) && list.length ? list[dayIndex % list.length] : ['', ''];
 }
 

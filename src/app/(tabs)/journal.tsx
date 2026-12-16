@@ -30,7 +30,7 @@ export default function Journal() {
   const open = (kind: 'vibe' | 'entry') => {
     setMenu(false);
     if (kind === 'vibe') router.push('/checkin');
-    else router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt: dailyPrompt(dayOfYear()) } });
+    else router.push({ pathname: '/journal/[id]', params: { id: 'new', prompt: dailyPrompt(dayOfYear(), i18n.language) } });
   };
   const [unlocked, setUnlocked] = useState(!prefs.journalLock || isJournalUnlocked());
   const entries = useQuery(() => (unlocked ? listJournal(search) : Promise.resolve([])), [search, unlocked], []);

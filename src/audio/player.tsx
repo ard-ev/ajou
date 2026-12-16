@@ -27,6 +27,8 @@ type PlayerState = {
   mix: Mix;
   /** Seconds of the session that just finished, for the "done" screen. */
   finishedSeconds: number | null;
+  /** colour of the program that just ended, for the done screen */
+  finishedColor: string | null;
 };
 
 type PlayerApi = PlayerState & {
@@ -60,6 +62,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     headphones: false,
     mix: prefs.mix,
     finishedSeconds: null,
+    finishedColor: null,
   });
   const stateRef = useRef(s);
   useEffect(() => {
@@ -69,13 +72,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // Wall-clock bookkeeping so elapsed time is right after the app was in the background.
   const clock = useRef({ startedAt: new Date(), accumulated: 0, resumedAt: 0 });
 
-  const resolveMode = useCallback(
-    (choice: ModeChoice, headphones: boolean): BeatMode => {
-      if (choice !== 'auto') return choice;
-      return headphones ? 'binaural' : 'isochronic';
-    },
-    [],
-  );
+  const resolveMode = useCallback((choice: ModeChoice, headphones: boolean): BeatMode => {
+    if (choice !== 'auto') return choice;
+    return headphones ? 'binaural' : 'isochronic';
+  }, []);
 
   // What Settings says: "pick automatically", or the fixed mode chosen there.
   const defaultChoice: ModeChoice = prefs.autoMode ? 'auto' : prefs.preferredMode;
@@ -118,7 +118,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         mode: cur.mode,
         startedAt: clock.current.startedAt,
       }).catch((e) => console.warn('session save failed', e));
-      setS((p) => ({ ...p, program: null, playing: false, elapsed: 0, finishedSeconds: seconds }));
+      setS((p) => ({ ...p, finishedColor: p.program?.color ?? null, program: null, playing: false, elapsed: 0, finishedSeconds: seconds }));
     },
     [engine],
   );
@@ -163,6 +163,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         background: program.background,
         mix,
         bowl: program.bowl,
+        noBeat: program.noBeat,
       });
       clock.current = { startedAt: new Date(), accumulated: 0, resumedAt: Date.now() };
       setS((p) => ({
