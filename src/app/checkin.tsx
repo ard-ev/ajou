@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTopInset } from '@/lib/layout';
+
 import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
 import { IconClose } from '@/components/icons';
@@ -30,6 +32,7 @@ export default function CheckinScreen() {
 function Checkin() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const top = useTopInset();
   const { prefs } = useSettings();
   // a widget can open the check-in with a mood already picked (aujou://checkin?mood=3); accept 1–5 only
   const { mood: moodParam } = useLocalSearchParams<{ mood?: string }>();
@@ -61,7 +64,7 @@ function Checkin() {
       <Glow color={colors.pink} size={380} opacity={0.3} style={{ top: -150, left: -110 }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}>
+        contentContainerStyle={{ paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.close')} onPress={() => router.back()}>
             <IconClose />

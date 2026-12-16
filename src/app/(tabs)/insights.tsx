@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 
 import { useLayout } from '@/lib/layout';
 import { num1 } from '@/lib/format';
-import { Glass, Row, Screen, Segmented, T } from '@/components/ui';
+import { Glass, PageHero, Row, Screen, Segmented, T } from '@/components/ui';
 import { listCheckins, listJournal, listSessions } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { addDays, dayKey } from '@/lib/date';
@@ -77,18 +77,21 @@ export default function Insights() {
 
   return (
     <Screen glow="mint">
-      <T v="display">{t('insights.title')}</T>
-      <View style={{ marginTop: 16 }}>
-        <Segmented<Period>
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { value: 'week', label: t('insights.week') },
-            { value: 'month', label: t('insights.month') },
-            { value: 'year', label: t('insights.year') },
-          ]}
-        />
-      </View>
+      <PageHero
+        title={t('insights.title')}
+        glow="mint"
+        aside={
+          <Segmented<Period>
+            value={period}
+            onChange={setPeriod}
+            options={[
+              { value: 'week', label: t('insights.week') },
+              { value: 'month', label: t('insights.month') },
+              { value: 'year', label: t('insights.year') },
+            ]}
+          />
+        }
+      />
 
       <Row style={{ marginTop: 14 }}>
         <Stat label={t('insights.streak')} value={`${data?.streak ?? 0}`} sub={t('insights.days')} color={colors.ember} />

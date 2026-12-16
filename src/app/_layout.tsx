@@ -10,6 +10,8 @@ import * as Notifications from 'expo-notifications';
 import { DarkTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+
+import { PreviewStatusBar } from '@/components/preview-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -96,6 +98,7 @@ export default function RootLayout() {
             <TiltProvider>
               <StatusBar style="light" />
               <Root />
+              <PreviewStatusBar />
             </TiltProvider>
           </PlayerProvider>
         </SettingsProvider>

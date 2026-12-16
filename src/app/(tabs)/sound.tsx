@@ -21,7 +21,7 @@ import {
 } from '@/audio/programs';
 import { IconBack, IconPlay, IconTrash } from '@/components/icons';
 import { EqBars, LiveWave, PulseRing } from '@/components/sound-viz';
-import { Chip, Glass, hexA, IconButton, PillButton, Row, Screen, SectionHeader, T } from '@/components/ui';
+import { Chip, Glass, hexA, IconButton, PageHero, PillButton, Row, Screen, SectionHeader, T } from '@/components/ui';
 import { addMix, deleteMix, listMixes } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { Squish } from '@/lib/motion';
@@ -84,10 +84,7 @@ export default function Sound() {
 
   return (
     <Screen glow="violet">
-      <T v="display">{t('sound.title')}</T>
-      <T v="small" style={{ marginTop: 6 }}>
-        {t('sound.subtitle')}
-      </T>
+      <PageHero title={t('sound.title')} subtitle={t('sound.subtitle')} glow="violet" />
 
       <SectionHeader title={t('sound.programs')} />
       <View style={styles.wrap}>

@@ -6,7 +6,7 @@ import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-nati
 
 import type { BeatMode } from '@/audio/engine';
 import { MonthDayPicker } from '@/components/month-day-picker';
-import { Chip, Glass, IconButton, Row, Screen, Segmented, SectionHeader, T } from '@/components/ui';
+import { Chip, Glass, IconButton, PageHero, Row, Screen, Segmented, SectionHeader, T } from '@/components/ui';
 import { wipeAll } from '@/db/wipe';
 import { notifyChanged } from '@/db/repo';
 import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '@/i18n';
@@ -61,7 +61,7 @@ export default function You() {
 
   return (
     <Screen glow="ember">
-      <T v="display">{t('settings.title')}</T>
+      <PageHero title={t('settings.title')} glow="ember" />
 
       <SectionHeader title={t('settings.language')} />
       <View style={styles.wrap}>
