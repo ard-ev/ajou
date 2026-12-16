@@ -8,7 +8,7 @@
     "scheme": "aujou",
     "userInterfaceStyle": "dark",
     "ios": {
-      "bundleIdentifier": "com.ardev.aujou",
+      "bundleIdentifier": "app.aujou",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -16,7 +16,7 @@
       }
     },
     "android": {
-      "package": "com.ardev.aujou",
+      "package": "app.aujou",
       "adaptiveIcon": {
         "backgroundColor": "#07070C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
