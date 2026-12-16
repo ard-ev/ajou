@@ -82,17 +82,19 @@ export function Screen({
     <View
       style={{
         paddingTop: insets.top + 12,
-        paddingHorizontal: layout.pad,
+        paddingLeft: layout.pad,
+        // the rail floats over the content: text stays clear of it, but carousels can scroll on behind it
+        paddingRight: layout.pad + layout.railSpace,
         paddingBottom: tabClearance + padBottom,
         width: '100%',
-        maxWidth: layout.contentMax,
+        maxWidth: layout.contentMax + layout.railSpace,
         alignSelf: 'center',
       }}>
       {children}
     </View>
   );
   return (
-    <View style={[styles.screen, { paddingRight: layout.railSpace }]}>
+    <View style={styles.screen}>
       <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
       <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
       <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
