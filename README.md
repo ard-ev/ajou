@@ -52,7 +52,7 @@ npx eas-cli@latest submit --platform ios
 npx eas-cli@latest submit --platform android
 ```
 
-Bundle-ID / Package: `com.ardev.aujou` (in `app.json`, vor dem ersten Store-Upload festlegen; danach nicht mehr änderbar).
+Bundle-ID / Package: `app.aujou` (in `app.json`, vor dem ersten Store-Upload festlegen; danach nicht mehr änderbar).
 
 ## Aufbau
 
