@@ -12,8 +12,12 @@ export function NotificationSync() {
   const { prefs } = useSettings();
   const n = prefs.notifications;
   const lang = prefs.language;
+  // iOS asks for notification permission on the first schedule: wait until the welcome screen is confirmed,
+  // so the system dialog never covers it
+  const ready = prefs.safetyAccepted;
 
   useEffect(() => {
+    if (!ready) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const run = () => {
       clearTimeout(timer);
@@ -32,7 +36,7 @@ export function NotificationSync() {
       unsub();
       app.remove();
     };
-  }, [n, lang]);
+  }, [n, lang, ready]);
 
   return null;
 }

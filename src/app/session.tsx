@@ -71,7 +71,16 @@ function Session() {
   // unfolded foldable / tablet in landscape: orb on the left, controls on the right
   const twoPane = layout.wide && layout.landscape;
   // cover screens and short phones: a smaller orb so the controls still fit
-  const orbScale = twoPane ? 1 : layout.height < 720 ? 0.56 : layout.height < 800 ? 0.8 : 1;
+  // phones: the orb shrinks so orb + mixer end above the pinned play / pause / stop row
+  const orbScale = twoPane
+    ? 1
+    : layout.height < 720
+      ? 0.56
+      : layout.height < 800
+        ? 0.68
+        : layout.height < 960
+          ? 0.78
+          : 1;
 
   if (!p.program) {
     return (
@@ -355,7 +364,7 @@ function PulsingOrb({
         </Animated.View>
       </Parallax>
       <View style={{ position: 'absolute', alignItems: 'center' }}>
-        {breathing ? (
+        {breathing && playing ? (
           <T style={{ fontFamily: fonts.bold, fontSize: 26, color: colors.ink }}>{t(`player.${BREATH[phase].key}`)}</T>
         ) : (
           <>

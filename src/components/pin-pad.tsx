@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } 
 
 import { colors, fonts } from '@/theme/tokens';
 
+import { IconBackspace } from './icons';
 import { Pressable } from './pressable';
 import { T } from './ui';
 
@@ -93,7 +94,7 @@ export function PinPad({
               accessibilityLabel={k === 'del' ? t('code.delete') : k}
               onPress={() => press(k)}
               style={({ pressed }) => [styles.key, k !== 'del' && styles.keyNum, pressed && styles.keyPressed]}>
-              <T style={k === 'del' ? styles.delText : styles.num}>{k === 'del' ? '⌫' : k}</T>
+              {k === 'del' ? <IconBackspace size={30} color={colors.textSoft} /> : <T style={styles.num}>{k}</T>}
             </Pressable>
           ),
         )}
@@ -112,5 +113,4 @@ const styles = StyleSheet.create({
   keyNum: { backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
   keyPressed: { backgroundColor: 'rgba(139,92,246,0.35)' },
   num: { fontFamily: fonts.medium, fontSize: 28, lineHeight: 34, color: colors.text },
-  delText: { fontSize: 24, lineHeight: 30, color: colors.textSoft },
 });

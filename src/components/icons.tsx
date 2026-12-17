@@ -52,6 +52,18 @@ export const IconStop = ({ size = 20, color = '#F4F2FF' }: P) => (
     <Rect x="6" y="6" width="12" height="12" rx="2.5" fill={color} />
   </Svg>
 );
+export const IconBackspace = ({ size = 28, color = '#F4F2FF' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path
+      d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+    />
+    <Path d="M11.5 9.5l5 5M16.5 9.5l-5 5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+  </Svg>
+);
 export const IconBack = ({ size = 18, color = '#F4F2FF' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M15 5l-7 7 7 7" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

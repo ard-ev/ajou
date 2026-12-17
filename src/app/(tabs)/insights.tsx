@@ -9,7 +9,16 @@ import { Glass, PageHero, Row, Screen, Segmented, T } from '@/components/ui';
 import { listCheckins, listJournal, listSessions } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { addDays, dayKey } from '@/lib/date';
-import { activeDaySet, averageMood, buildDays, moodByMeditation, streak, topFeelings, totalMinutes, type DayStat } from '@/lib/stats';
+import {
+  activeDaySet,
+  averageMood,
+  buildDays,
+  moodByMeditation,
+  streak,
+  topFeelings,
+  totalMinutes,
+  type DayStat,
+} from '@/lib/stats';
 import { colors, fonts } from '@/theme/tokens';
 
 type Period = 'week' | 'month' | 'year';
@@ -20,7 +29,10 @@ type Point = { label: string; mood: number | null; minutes: number };
 function bucket(days: DayStat[], period: Period, locale: string): Point[] {
   if (period !== 'year') {
     return days.map((d) => ({
-      label: new Date(d.day + 'T12:00:00').toLocaleDateString(locale, period === 'week' ? { weekday: 'narrow' } : { day: 'numeric' }),
+      label: new Date(d.day + 'T12:00:00').toLocaleDateString(
+        locale,
+        period === 'week' ? { weekday: 'narrow' } : { day: 'numeric' },
+      ),
       mood: d.mood,
       minutes: d.minutes,
     }));
@@ -94,14 +106,24 @@ export default function Insights() {
       />
 
       <Row style={{ marginTop: 14 }}>
-        <Stat label={t('insights.streak')} value={`${data?.streak ?? 0}`} sub={t('insights.days')} color={colors.ember} />
+        <Stat
+          label={t('insights.streak')}
+          value={`${data?.streak ?? 0}`}
+          sub={t('insights.dayUnit', { count: data?.streak ?? 0 })}
+          color={colors.ember}
+        />
         <Stat
           label={t('insights.minutes')}
           value={`${data?.minutes ?? 0}`}
-          sub={`${data?.sessions ?? 0} ${t('insights.sessions')}`}
+          sub={t('insights.sessionCount', { count: data?.sessions ?? 0 })}
           color={colors.violet}
         />
-        <Stat label={t('insights.avgMood')} value={data?.avg != null ? num1(data.avg, i18n.language) : '–'} sub="/ 5" color={colors.pink} />
+        <Stat
+          label={t('insights.avgMood')}
+          value={data?.avg != null ? num1(data.avg, i18n.language) : '–'}
+          sub="/ 5"
+          color={colors.pink}
+        />
       </Row>
 
       <Glass style={{ marginTop: 12 }}>
@@ -141,7 +163,14 @@ export default function Insights() {
           {data.feelings.map((f) => (
             <Row key={f.feeling} style={{ justifyContent: 'space-between' }}>
               <T v="body">{t(`feelings.${f.feeling}`, { defaultValue: f.feeling })}</T>
-              <View style={{ flex: 1, height: 6, marginHorizontal: 12, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <View
+                style={{
+                  flex: 1,
+                  height: 6,
+                  marginHorizontal: 12,
+                  borderRadius: 3,
+                  backgroundColor: 'rgba(255,255,255,0.08)',
+                }}>
                 <View
                   style={{
                     width: `${(f.count / data.feelings[0].count) * 100}%`,
