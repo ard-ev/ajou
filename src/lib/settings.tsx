@@ -5,6 +5,7 @@ import type { BeatMode, Mix } from '@/audio/engine';
 import { getSetting, setSetting } from '@/db/repo';
 import i18n, { resolveLanguage, type LanguageSetting } from '@/i18n';
 import { setHapticsEnabled } from '@/lib/haptics';
+import type { LockMethod } from '@/lib/lock';
 import { DEFAULT_WIDGET_PREFS, type WidgetPrefs } from '@/widgets/types';
 
 export type NotificationPrefs = {
@@ -34,6 +35,8 @@ export type Prefs = {
   preferredMode: BeatMode;
   haptics: boolean;
   journalLock: boolean;
+  /** how the journal unlocks: Face ID / Touch ID or a 4-digit code */
+  lockMethod: LockMethod;
   safetyAccepted: boolean;
   mix: Mix;
   notifications: NotificationPrefs;
@@ -46,6 +49,7 @@ export const DEFAULT_PREFS: Prefs = {
   preferredMode: 'binaural',
   haptics: true,
   journalLock: false,
+  lockMethod: 'biometric',
   safetyAccepted: false,
   mix: { beat: 0.7, solfeggio: 0.35, background: 0.4 },
   notifications: {

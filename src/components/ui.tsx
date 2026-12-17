@@ -22,6 +22,7 @@ import { useLayout, useTopInset } from '@/lib/layout';
 import { Squish } from '@/lib/motion';
 import { useSettings } from '@/lib/settings';
 
+import { EdgeFade } from './edge-fade';
 import { DriftGlow, FlowGradient } from './glow';
 import { LiquidSurface } from './liquid';
 import { PullRefreshScroll } from './pull-refresh';
@@ -37,7 +38,13 @@ const variants: Record<Variant, TextStyle> = {
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSoft },
-  eyebrow: { fontFamily: fonts.medium, fontSize: 12, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textSoft },
+  eyebrow: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: colors.textSoft,
+  },
   number: { fontFamily: fonts.bold, fontSize: 28, color: colors.text, letterSpacing: -0.5 },
 };
 
@@ -45,8 +52,18 @@ export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
   // cover screens of foldables and flips (< 360 pt wide): headlines a size smaller so they don't wrap word by word
   const narrow = useWindowDimensions().width < 360;
   const shrink =
-    narrow && (v === 'display' || v === 'displayItalic') ? styles.displayNarrow : narrow && v === 'number' ? styles.numberNarrow : null;
-  return <Text {...rest} style={[variants[v], shrink, style]} />;
+    narrow && (v === 'display' || v === 'displayItalic')
+      ? styles.displayNarrow
+      : narrow && v === 'number'
+        ? styles.numberNarrow
+        : null;
+  // a larger fontSize on top of a variant's line height (body: 21) would clip the glyphs' tops on iOS
+  const flat: TextStyle = StyleSheet.flatten([variants[v], shrink, style]) ?? {};
+  const fix =
+    flat.fontSize && typeof flat.lineHeight === 'number' && flat.lineHeight < flat.fontSize * 1.1
+      ? { lineHeight: Math.round(flat.fontSize * 1.22) }
+      : null;
+  return <Text {...rest} style={[variants[v], shrink, style, fix]} />;
 }
 
 // ---- layout ----------------------------------------------------------------
@@ -99,12 +116,35 @@ export function Screen({
   return (
     <View style={styles.screen}>
       <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
-      <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
-      <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
+      <DriftGlow
+        color={colors.ember}
+        size={360}
+        opacity={0.22}
+        range={70}
+        duration={14000}
+        style={{ top: 240, left: -180 }}
+      />
+      <DriftGlow
+        color={colors.mint}
+        size={300}
+        opacity={0.12}
+        range={80}
+        duration={17000}
+        style={{ top: 560, right: -140 }}
+      />
       {scroll ? (
-        <PullRefreshScroll onRefresh={refresh} topOffset={top} reloadOnTabReselect={focused}>
-          <View key={generation}>{body}</View>
-        </PullRefreshScroll>
+        <>
+          <PullRefreshScroll onRefresh={refresh} topOffset={top} reloadOnTabReselect={focused}>
+            <View key={generation}>{body}</View>
+          </PullRefreshScroll>
+          {/* content scrolls softly out of view under the clock and behind the tab bar instead of being cut */}
+          <EdgeFade side="top" size={top + 28} strength={1} />
+          <EdgeFade
+            side="bottom"
+            size={layout.rail ? Math.max(insets.bottom, 12) + 24 : tabClearance + 12}
+            strength={0.9}
+          />
+        </>
       ) : (
         body
       )}
@@ -153,7 +193,14 @@ export function PageHero({
   return (
     <LiquidSurface style={styles.hero} tint="rgba(20,16,34,0.6)">
       <DriftGlow color={main} size={340} opacity={0.5} range={40} duration={12000} style={{ left: -90, top: -170 }} />
-      <DriftGlow color={second} size={240} opacity={0.3} range={50} duration={10500} style={{ right: -50, bottom: -150 }} />
+      <DriftGlow
+        color={second}
+        size={240}
+        opacity={0.3}
+        range={50}
+        duration={10500}
+        style={{ right: -50, bottom: -150 }}
+      />
       <View style={[styles.heroInner, !aside && { minHeight: 120 }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T v="display" style={{ fontSize: big, lineHeight: Math.round(big * 1.14) }}>
@@ -175,7 +222,15 @@ export function Glass({ children, style }: { children: ReactNode; style?: StyleP
   return <LiquidSurface style={[styles.glass, style]}>{children}</LiquidSurface>;
 }
 
-export function Row({ children, style, gap = 10 }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) {
+export function Row({
+  children,
+  style,
+  gap = 10,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  gap?: number;
+}) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
@@ -201,7 +256,11 @@ export function IconButton({
       hitSlop={6}
       accessibilityRole="button"
       {...rest}
-      style={({ pressed }) => [styles.iconBtn, { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 }, style]}>
+      style={({ pressed }) => [
+        styles.iconBtn,
+        { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 },
+        style,
+      ]}>
       {children}
     </Pressable>
   );

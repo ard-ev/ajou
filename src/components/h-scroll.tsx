@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { EdgeFade } from './edge-fade';
 
 /**
  * Horizontal carousel: swipe on phones, snaps card by card.
@@ -23,7 +25,10 @@ export function HScroll({
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const inst = ref.current as unknown as { getScrollableNode?: () => HTMLElement } | HTMLElement | null;
-    const node = inst && 'getScrollableNode' in inst && inst.getScrollableNode ? inst.getScrollableNode() : (inst as HTMLElement | null);
+    const node =
+      inst && 'getScrollableNode' in inst && inst.getScrollableNode
+        ? inst.getScrollableNode()
+        : (inst as HTMLElement | null);
     if (!node || typeof node.addEventListener !== 'function') return;
     let startX = 0;
     let startLeft = 0;
@@ -54,7 +59,9 @@ export function HScroll({
       // snap to the nearest card
       const step = itemWidth + gap;
       // the DOM method: react-native-web puts its own scrollTo(x, y) on this node
-      (Element.prototype.scrollTo as unknown as (this: HTMLElement, o: { left: number; behavior: 'smooth' }) => void).call(node, {
+      (
+        Element.prototype.scrollTo as unknown as (this: HTMLElement, o: { left: number; behavior: 'smooth' }) => void
+      ).call(node, {
         left: Math.round(node.scrollLeft / step) * step,
         behavior: 'smooth',
       });
@@ -82,15 +89,19 @@ export function HScroll({
   }, [itemWidth, gap]);
 
   return (
-    <ScrollView
-      ref={ref}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      snapToInterval={itemWidth + gap}
-      decelerationRate="fast"
-      style={style}
-      contentContainerStyle={[{ gap }, contentContainerStyle]}>
-      {children}
-    </ScrollView>
+    <View style={style}>
+      <ScrollView
+        ref={ref}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={itemWidth + gap}
+        decelerationRate="fast"
+        contentContainerStyle={[{ gap }, contentContainerStyle]}>
+        {children}
+      </ScrollView>
+      {/* cards slide out softly at the screen edges */}
+      <EdgeFade side="left" size={18} strength={0.85} />
+      <EdgeFade side="right" size={40} strength={0.92} />
+    </View>
   );
 }

@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, Switch, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
@@ -8,6 +8,7 @@ import { Pressable } from '@/components/pressable';
 import type { BeatMode } from '@/audio/engine';
 import { DateTimePicker } from '@/components/date-time-picker';
 import { WidgetSettings } from '@/components/widget-settings';
+import { CodeSetup } from '@/components/code-setup';
 import { CollapsibleSection } from '@/components/collapsible-section';
 import { Chip, IconButton, PageHero, Row, Screen, Segmented, T } from '@/components/ui';
 import { wipeAll } from '@/db/wipe';
@@ -18,11 +19,28 @@ import { ensurePermission, monthlyDates } from '@/notifications/schedule';
 import { formatClock, uses24h } from '@/lib/clock';
 import { dayKey } from '@/lib/date';
 import { tap } from '@/lib/haptics';
+import { hasJournalCode, relockJournal, type LockMethod } from '@/lib/lock';
 import { colors } from '@/theme/tokens';
 
 export default function You() {
   const { t, i18n } = useTranslation();
   const { prefs, update, reload } = useSettings();
+  // the web preview has no Face ID: there the lock is always the code
+  const biometricAvailable = Platform.OS !== 'web';
+  const method: LockMethod = biometricAvailable ? prefs.lockMethod : 'code';
+  // what to switch on once a new code is saved (null = sheet closed)
+  const [codeSheet, setCodeSheet] = useState<null | { then: Partial<typeof prefs> }>(null);
+  const setLock = async (on: boolean) => {
+    if (on && method === 'code' && !(await hasJournalCode()))
+      return setCodeSheet({ then: { journalLock: true, lockMethod: 'code' } });
+    relockJournal();
+    update({ journalLock: on });
+  };
+  const setMethod = async (m: LockMethod) => {
+    if (m === 'code' && !(await hasJournalCode())) return setCodeSheet({ then: { lockMethod: 'code' } });
+    relockJournal();
+    update({ lockMethod: m });
+  };
   const n = prefs.notifications;
 
   const setNotif = async (patch: Partial<NotificationPrefs>) => {
@@ -81,8 +99,7 @@ export default function You() {
       <CollapsibleSection
         icon="🌐"
         title={t('settings.language')}
-        summary={prefs.language === 'system' ? t('settings.system') : LANGUAGE_NAMES[prefs.language]}
-      >
+        summary={prefs.language === 'system' ? t('settings.system') : LANGUAGE_NAMES[prefs.language]}>
         <View style={styles.wrap}>
           {(['system', ...LANGUAGES] as LanguageSetting[]).map((l) => (
             <Chip
@@ -99,8 +116,7 @@ export default function You() {
       <CollapsibleSection
         icon="🎧"
         title={t('settings.sound')}
-        summary={prefs.autoMode ? t('settings.autoMode') : t(`player.${prefs.preferredMode}`)}
-      >
+        summary={prefs.autoMode ? t('settings.autoMode') : t(`player.${prefs.preferredMode}`)}>
         <Toggle
           label={t('settings.autoMode')}
           hint={t('settings.autoModeHint')}
@@ -128,8 +144,7 @@ export default function You() {
         title={t('settings.notifications')}
         summary={t('summary.notifOn', {
           count: [n.reminder, n.weekly, n.monthly, n.streak].filter(Boolean).length,
-        })}
-      >
+        })}>
         <Toggle label={t('settings.reminder')} value={n.reminder} onChange={(v) => setNotif({ reminder: v })} />
         {n.reminder && (
           <SubRow label={t('settings.reminderTime')}>
@@ -200,8 +215,7 @@ export default function You() {
       <CollapsibleSection
         icon="▦"
         title={t('widgets.title')}
-        summary={`${t(`widgets.themes.${prefs.widgets.theme}`)} · ${prefs.widgets.program === 'auto' ? t('widgets.auto') : t(`programs.${prefs.widgets.program}.name`)}`}
-      >
+        summary={`${t(`widgets.themes.${prefs.widgets.theme}`)} · ${prefs.widgets.program === 'auto' ? t('widgets.auto') : t(`programs.${prefs.widgets.program}.name`)}`}>
         <WidgetSettings onChange={(patch) => update({ widgets: { ...prefs.widgets, ...patch } })} />
         <Divider />
         <Toggle
@@ -214,16 +228,41 @@ export default function You() {
       <CollapsibleSection
         icon="🔒"
         title={t('settings.privacy')}
-        summary={prefs.journalLock ? t('summary.journalLocked') : t('summary.onDevice')}
-      >
+        summary={
+          prefs.journalLock
+            ? method === 'code'
+              ? t('summary.journalLockedCode')
+              : t('summary.journalLocked')
+            : t('summary.onDevice')
+        }>
         <T v="small">{t('settings.privacyText')}</T>
-        {Platform.OS !== 'web' && (
-          <Toggle
-            label={t('settings.journalLock')}
-            value={prefs.journalLock}
-            onChange={(v) => update({ journalLock: v })}
-          />
+        <Toggle label={t('settings.journalLock')} value={prefs.journalLock} onChange={setLock} />
+        {prefs.journalLock && (
+          <View style={{ gap: 10 }}>
+            {biometricAvailable && (
+              <Segmented<LockMethod>
+                value={method}
+                onChange={setMethod}
+                options={[
+                  { value: 'biometric', label: t('settings.lockBiometric') },
+                  { value: 'code', label: t('settings.lockCode') },
+                ]}
+              />
+            )}
+            {method === 'code' && (
+              <Pressable accessibilityRole="button" onPress={() => setCodeSheet({ then: {} })} style={styles.codeBtn}>
+                <T v="label">{t('settings.changeCode')}</T>
+              </Pressable>
+            )}
+          </View>
         )}
+        <CodeSetup
+          visible={codeSheet != null}
+          onDone={(saved) => {
+            if (saved && codeSheet) update(codeSheet.then);
+            setCodeSheet(null);
+          }}
+        />
         <Pressable accessibilityRole="button" onPress={deleteEverything} style={styles.danger}>
           <T v="label" style={{ color: '#FCA5A5' }}>
             {t('settings.deleteAll')}
@@ -234,8 +273,7 @@ export default function You() {
       <CollapsibleSection
         icon="ℹ︎"
         title={t('settings.about')}
-        summary={`${t('settings.version')} ${Constants.expoConfig?.version ?? '1.0.0'}`}
-      >
+        summary={`${t('settings.version')} ${Constants.expoConfig?.version ?? '1.0.0'}`}>
         <T v="small">{t('settings.free')}</T>
         <Pressable accessibilityRole="button" onPress={() => router.push('/safety')}>
           <T v="label" style={{ color: colors.violetSoft }}>
@@ -346,6 +384,14 @@ function TimeStepper({
 const styles = StyleSheet.create({
   dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  codeBtn: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(196,181,253,0.35)',
+  },
   danger: {
     height: 48,
     borderRadius: 24,

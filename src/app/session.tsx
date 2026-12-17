@@ -14,10 +14,11 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLayout, useTopInset } from '@/lib/layout';
-import { num1 } from '@/lib/format';
+import { hz } from '@/lib/format';
 import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
 import { SwipeBack } from '@/components/swipe-back';
+import { EdgeFade } from '@/components/edge-fade';
 import { Glow, OrbFill } from '@/components/glow';
 import {
   IconBack,
@@ -90,6 +91,30 @@ function Session() {
   const left = p.program.carrier - p.beat / 2;
   const right = p.program.carrier + p.beat / 2;
 
+  // play / pause / stop: on phones pinned above the bottom edge, so they are never pushed off screen
+  const controls = (
+    <Row style={{ marginTop: twoPane ? 'auto' : 0, justifyContent: 'space-between', paddingHorizontal: 8 }}>
+      <IconButton
+        size={52}
+        accessibilityLabel={t('player.breathe')}
+        onPress={() => setBreathing((b) => !b)}
+        style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}>
+        <IconBreath />
+      </IconButton>
+      <IconButton
+        size={84}
+        accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
+        onPress={p.togglePause}
+        style={styles.mainBtn}>
+        {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
+      </IconButton>
+      <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
+        <IconStop />
+      </IconButton>
+    </Row>
+  );
+  const controlsSpace = 84 + Math.max(insets.bottom, 16) + 28;
+
   return (
     <View style={styles.root}>
       {/* scrolls when the screen is too short for orb + controls (foldables, landscape, small phones) */}
@@ -99,9 +124,8 @@ function Session() {
           flexGrow: 1,
           paddingHorizontal: 20,
           paddingTop: top + 8,
-          paddingBottom: insets.bottom + 16,
-        }}
-      >
+          paddingBottom: twoPane ? insets.bottom + 16 : controlsSpace + 12,
+        }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.back')} onPress={() => router.back()}>
             <IconBack />
@@ -112,8 +136,9 @@ function Session() {
             accessibilityRole="switch"
             accessibilityState={{ checked: prefs.haptics }}
             onPress={toggleHaptics}
-            style={prefs.haptics ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}
-          >
+            style={
+              prefs.haptics ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined
+            }>
             <IconHaptic off={!prefs.haptics} color={prefs.haptics ? colors.text : colors.textMuted} />
           </IconButton>
         </Row>
@@ -138,8 +163,8 @@ function Session() {
               </T>
               <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
                 {p.mode === 'binaural'
-                  ? `${t('player.left')} ${num1(left, i18n.language)} Hz · ${t('player.right')} ${num1(right, i18n.language)} Hz`
-                  : `${p.program.carrier} Hz · ${num1(p.beat, i18n.language)} Hz ${t('player.isochronic').toLowerCase()}`}
+                  ? `${t('player.left')} ${hz(left, i18n.language)} Hz · ${t('player.right')} ${hz(right, i18n.language)} Hz`
+                  : `${p.program.carrier} Hz · ${hz(p.beat, i18n.language)} Hz ${t('player.isochronic').toLowerCase()}`}
                 {p.solfeggio.length ? ` · ${p.solfeggio.join(' + ')} Hz` : ''}
               </T>
             </View>
@@ -191,30 +216,17 @@ function Session() {
               />
             </Glass>
 
-            <Row style={{ marginTop: 'auto', justifyContent: 'space-between', paddingHorizontal: 8 }}>
-              <IconButton
-                size={52}
-                accessibilityLabel={t('player.breathe')}
-                onPress={() => setBreathing((b) => !b)}
-                style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}
-              >
-                <IconBreath />
-              </IconButton>
-              <IconButton
-                size={84}
-                accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
-                onPress={p.togglePause}
-                style={styles.mainBtn}
-              >
-                {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
-              </IconButton>
-              <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
-                <IconStop />
-              </IconButton>
-            </Row>
+            {twoPane && controls}
           </View>
         </View>
       </ScrollView>
+      <EdgeFade side="top" size={top + 10} strength={0.95} />
+      {!twoPane && (
+        <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+          <EdgeFade side="bottom" size={controlsSpace + 36} strength={1} />
+          <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', zIndex: 6 }}>{controls}</View>
+        </View>
+      )}
     </View>
   );
 }
@@ -348,7 +360,7 @@ function PulsingOrb({
         ) : (
           <>
             <T style={{ fontFamily: fonts.bold, fontSize: 48, lineHeight: 52, letterSpacing: -1 }}>
-              {beat < 10 ? num1(beat, i18n.language) : Math.round(beat)}
+              {hz(beat, i18n.language)}
               <T style={{ fontFamily: fonts.medium, fontSize: 20 }}> Hz</T>
             </T>
             <T v="eyebrow" style={{ color: '#EDE9FE', letterSpacing: 2 }}>
@@ -371,8 +383,7 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
       style={[
         styles.root,
         { paddingHorizontal: 20, paddingTop: top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' },
-      ]}
-    >
+      ]}>
       <Glow color={tint} size={420} opacity={0.45} style={{ top: 40 }} />
       <View style={{ width: 160, height: 160, marginTop: 40 }}>
         <OrbFill size={160} tint={tint} />
@@ -398,6 +409,7 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20 },
   fill: { flex: 1 },
   single: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   panes: {

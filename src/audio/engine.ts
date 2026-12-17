@@ -1,4 +1,11 @@
-import { AudioBuffer, AudioBufferSourceNode, AudioContext, BiquadFilterNode, GainNode, OscillatorNode } from 'react-native-audio-api';
+import {
+  AudioBuffer,
+  AudioBufferSourceNode,
+  AudioContext,
+  BiquadFilterNode,
+  GainNode,
+  OscillatorNode,
+} from 'react-native-audio-api';
 
 import type { BackgroundId } from './programs';
 
@@ -12,6 +19,7 @@ export type Mix = {
 };
 
 const FADE_SEC = 4;
+const PAUSE_FADE_SEC = 0.35;
 const MODE_FADE_SEC = 1.5;
 
 /**
@@ -26,6 +34,7 @@ const MODE_FADE_SEC = 1.5;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  private pauseToken = 0;
 
   private beatBus!: GainNode;
   private binauralGain!: GainNode;
@@ -147,12 +156,30 @@ export class AudioEngine {
     this.setBackground(opts.background);
   }
 
+  /** Short fade out before suspending, so pausing never clicks. */
   async pause() {
-    await this.ctx?.suspend();
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
+    const token = ++this.pauseToken;
+    const now = ctx.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setValueAtTime(this.master.gain.value, now);
+    this.master.gain.linearRampToValueAtTime(0, now + PAUSE_FADE_SEC);
+    await new Promise((r) => setTimeout(r, PAUSE_FADE_SEC * 1000 + 40));
+    // a resume during the fade wins: don't suspend under it
+    if (token === this.pauseToken && this.ctx === ctx) await ctx.suspend().catch(() => undefined);
   }
 
+  /** Resumes silent and fades back in. */
   async resume() {
-    await this.ctx?.resume();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    ++this.pauseToken;
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => undefined);
+    const now = ctx.currentTime;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setValueAtTime(this.master.gain.value, now);
+    this.master.gain.linearRampToValueAtTime(0.9, now + PAUSE_FADE_SEC);
   }
 
   /** Fades out and releases the audio context. */
@@ -349,7 +376,10 @@ export class AudioEngine {
     const sources: (OscillatorNode | AudioBufferSourceNode)[] = [];
     const timers: ReturnType<typeof setInterval>[] = [];
 
-    const noiseSource = (color: 'white' | 'pink' | 'brown', filter?: { type: BiquadFilterNode['type']; hz: number; q?: number }) => {
+    const noiseSource = (
+      color: 'white' | 'pink' | 'brown',
+      filter?: { type: BiquadFilterNode['type']; hz: number; q?: number },
+    ) => {
       const src = ctx.createBufferSource();
       src.buffer = this.noise(ctx, color);
       src.loop = true;

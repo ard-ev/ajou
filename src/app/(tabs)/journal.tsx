@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import Animated, {
   FadeIn,
@@ -24,7 +24,8 @@ import { Grid, useLayout } from '@/lib/layout';
 import { dayOfYear } from '@/lib/date';
 import { Squish } from '@/lib/motion';
 import { MAX_NAME } from '@/lib/sanitize';
-import { isJournalUnlocked, unlockJournal } from '@/lib/lock';
+import { codeWaitSeconds, isJournalUnlocked, unlockJournal, verifyJournalCode } from '@/lib/lock';
+import { PinPad } from '@/components/pin-pad';
 import { useSettings } from '@/lib/settings';
 import { colors, fonts, moodColors } from '@/theme/tokens';
 
@@ -66,10 +67,32 @@ export default function Journal() {
     ...vibes.map((c) => ({ kind: 'vibe' as const, at: c.created_at, c })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
+  const useCode = prefs.lockMethod === 'code' || Platform.OS === 'web';
+  const [codeError, setCodeError] = useState<string | null>(null);
   const tryUnlock = useCallback(async () => {
     if (!prefs.journalLock) return setUnlocked(true);
+    if (useCode) return; // the number pad below does it
     setUnlocked(await unlockJournal(t('journal.unlock')));
-  }, [prefs.journalLock, t]);
+  }, [prefs.journalLock, useCode, t]);
+  const tryCode = useCallback(
+    async (code: string) => {
+      const wait = codeWaitSeconds();
+      if (wait > 0) {
+        setCodeError(t('code.wait', { s: wait }));
+        return false;
+      }
+      const ok = await verifyJournalCode(code);
+      if (ok) {
+        setCodeError(null);
+        setUnlocked(true);
+      } else {
+        const w = codeWaitSeconds();
+        setCodeError(w > 0 ? t('code.wait', { s: w }) : t('code.wrong'));
+      }
+      return ok;
+    },
+    [t],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -84,7 +107,13 @@ export default function Journal() {
     return (
       <Screen glow="pink">
         <T v="display">{t('journal.locked')}</T>
-        <PillButton style={{ marginTop: 24 }} tone="gradient" label={t('journal.unlock')} onPress={tryUnlock} />
+        {useCode ? (
+          <View style={{ marginTop: 28 }}>
+            <PinPad title={t('code.enter')} error={codeError} onComplete={tryCode} />
+          </View>
+        ) : (
+          <PillButton style={{ marginTop: 24 }} tone="gradient" label={t('journal.unlock')} onPress={tryUnlock} />
+        )}
       </Screen>
     );
   }

@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { EdgeFade } from './edge-fade';
 import { Pressable } from './pressable';
 
 import { PROGRAMS } from '@/audio/programs';
@@ -22,10 +23,16 @@ export function WidgetSettings({ onChange }: { onChange: (patch: Partial<WidgetP
 
   return (
     <View style={{ gap: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
-        <SmallPreview d={data} />
-        <MediumPreview d={data} />
-      </ScrollView>
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 12, paddingRight: 24 }}>
+          <SmallPreview d={data} />
+          <MediumPreview d={data} />
+        </ScrollView>
+        <EdgeFade side="right" size={24} color={GLASS_BG} strength={0.85} />
+      </View>
 
       <T v="eyebrow">{t('widgets.color')}</T>
       <View style={styles.wrap}>
@@ -39,7 +46,12 @@ export function WidgetSettings({ onChange }: { onChange: (patch: Partial<WidgetP
               accessibilityLabel={t(`widgets.themes.${id}`)}
               onPress={() => onChange({ theme: id })}
               style={[styles.swatchRow, on && { borderColor: colors.text, backgroundColor: 'rgba(255,255,255,0.08)' }]}>
-              <LinearGradient colors={WIDGET_THEMES[id].bg as [string, string, string]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.swatch} />
+              <LinearGradient
+                colors={WIDGET_THEMES[id].bg as [string, string, string]}
+                start={{ x: 1, y: 0 }}
+                end={{ x: 0, y: 1 }}
+                style={styles.swatch}
+              />
               <T v="small" style={{ color: on ? colors.text : colors.textSoft, fontFamily: fonts.medium }}>
                 {t(`widgets.themes.${id}`)}
               </T>
@@ -49,18 +61,29 @@ export function WidgetSettings({ onChange }: { onChange: (patch: Partial<WidgetP
       </View>
 
       <T v="eyebrow">{t('widgets.program')}</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
-        <Chip label={t('widgets.auto')} selected={w.program === 'auto'} color={colors.violet} onPress={() => onChange({ program: 'auto' })} />
-        {PROGRAMS.map((p) => (
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingRight: 24 }}>
           <Chip
-            key={p.id}
-            label={t(`programs.${p.id}.name`)}
-            selected={w.program === p.id}
-            color={p.color}
-            onPress={() => onChange({ program: p.id })}
+            label={t('widgets.auto')}
+            selected={w.program === 'auto'}
+            color={colors.violet}
+            onPress={() => onChange({ program: 'auto' })}
           />
-        ))}
-      </ScrollView>
+          {PROGRAMS.map((p) => (
+            <Chip
+              key={p.id}
+              label={t(`programs.${p.id}.name`)}
+              selected={w.program === p.id}
+              color={p.color}
+              onPress={() => onChange({ program: p.id })}
+            />
+          ))}
+        </ScrollView>
+        <EdgeFade side="right" size={24} color={GLASS_BG} strength={0.85} />
+      </View>
 
       <T v="small" style={{ fontSize: 12, color: colors.textMuted }}>
         {t('widgets.howTo')}
@@ -142,6 +165,9 @@ function MediumPreview({ d }: { d: WidgetData }) {
   );
 }
 
+// roughly what the glass card looks like behind these rows
+const GLASS_BG = '#15131D';
+
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatchRow: {
@@ -156,7 +182,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-  tile: { height: 150, borderRadius: 24, padding: 14, gap: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  tile: {
+    height: 150,
+    borderRadius: 24,
+    padding: 14,
+    gap: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   streak: { fontFamily: fonts.semibold, fontSize: 13 },
   muted: { fontFamily: fonts.regular, fontSize: 11, color: '#A9A3C4' },
