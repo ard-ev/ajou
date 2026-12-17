@@ -1,6 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
@@ -15,11 +14,11 @@ import { LiquidSurface } from '@/components/liquid';
 import { PulseRing } from '@/components/sound-viz';
 import { IconFlame, IconPen, IconPlay, IconUser, Logo } from '@/components/icons';
 import { Glass, hexA, IconButton, Row, Screen, T } from '@/components/ui';
-import { addCheckin } from '@/db/repo';
+import { addCheckin, listCheckins } from '@/db/repo';
 import { useQuery } from '@/db/use-query';
 import { dailyHeadline, dailyPrompt } from '@/i18n';
 import { currentStreak } from '@/lib/activity';
-import { dayOfYear } from '@/lib/date';
+import { dayKey, dayOfYear } from '@/lib/date';
 import { success } from '@/lib/haptics';
 import { Parallax, Squish, TiltView } from '@/lib/motion';
 import { Split, useLayout } from '@/lib/layout';
@@ -41,7 +40,15 @@ const SUGGEST: Record<Slot, string[]> = {
 function suggestions(mood: number | null, exclude: string) {
   const h = new Date().getHours();
   const slot: Slot =
-    mood != null && mood <= 2 ? 'low' : h >= 5 && h < 11 ? 'morning' : h < 17 && h >= 11 ? 'day' : h >= 17 && h < 21 ? 'evening' : 'night';
+    mood != null && mood <= 2
+      ? 'low'
+      : h >= 5 && h < 11
+        ? 'morning'
+        : h < 17 && h >= 11
+          ? 'day'
+          : h >= 17 && h < 21
+            ? 'evening'
+            : 'night';
   const list = SUGGEST[slot]
     .filter((id) => id !== exclude)
     .map((id) => getProgram(id))
@@ -59,7 +66,8 @@ export default function Home() {
   const { prefs } = useSettings();
   const player = usePlayerLite();
   const streak = useQuery(currentStreak, [], 0);
-  const [picked, setPicked] = useState<number | null>(null);
+  // today's latest mood, from the data itself: stays right after a widget tap, a full check-in or "delete all"
+  const picked = useQuery(latestMoodToday, [], null);
   const today = todaysProgram();
   const prompt = dailyPrompt(dayOfYear(), i18n.language);
   const headline = dailyHeadline(dayOfYear(), i18n.language);
@@ -73,7 +81,6 @@ export default function Home() {
   };
 
   const quickMood = async (m: number) => {
-    setPicked(m);
     success(prefs.haptics);
     await addCheckin({ mood: m, feelings: [], energy: null, sleep: null, stress: null, factors: [], note: null });
   };
@@ -122,7 +129,14 @@ export default function Home() {
                   />
                 </Parallax>
                 <Parallax depth={32} style={StyleSheet.absoluteFill}>
-                  <DriftGlow color={colors.mint} size={200} opacity={0.5} range={50} duration={10500} style={{ right: -10, top: 30 }} />
+                  <DriftGlow
+                    color={colors.mint}
+                    size={200}
+                    opacity={0.5}
+                    range={50}
+                    duration={10500}
+                    style={{ right: -10, top: 30 }}
+                  />
                 </Parallax>
                 <View style={[{ padding: layout.wide ? 24 : 20, gap: 16 }, layout.wide && styles.heroFill]}>
                   <View>
@@ -135,7 +149,8 @@ export default function Home() {
                       {t(`programs.${today.id}.name`)}
                     </T>
                     <T v="small" style={{ marginTop: 6, color: '#DCD7F5' }}>
-                      {num(today.beat, i18n.language)} Hz · {today.minutes} {t('common.min')} · {t('home.headphonesOrSpeaker')}
+                      {num(today.beat, i18n.language)} Hz · {today.minutes} {t('common.min')} ·{' '}
+                      {t('home.headphonesOrSpeaker')}
                     </T>
                   </View>
                   <Squish onPress={() => play(today.id)} style={styles.playBtn}>
@@ -171,7 +186,10 @@ export default function Home() {
                     accessibilityLabel={t(`moodsA11y.${m}`)}
                     accessibilityState={{ selected: on }}
                     onPress={() => quickMood(m)}
-                    style={[styles.mood, on && { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' }]}>
+                    style={[
+                      styles.mood,
+                      on && { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' },
+                    ]}>
                     <T v="label" style={{ fontSize: 13 }}>
                       {t(`moods.${m}`)}
                     </T>
@@ -258,8 +276,10 @@ export default function Home() {
                   {t(`programs.${p.id}.desc`)}
                 </T>
                 <T v="label" style={{ color: p.color, marginTop: 'auto', fontSize: 13 }}>
-                  {p.beatEnd ? `${num(p.beat, i18n.language)}→${num(p.beatEnd, i18n.language)}` : num(p.beat, i18n.language)} Hz ·{' '}
-                  {p.minutes} {t('common.min')}
+                  {p.beatEnd
+                    ? `${num(p.beat, i18n.language)}→${num(p.beatEnd, i18n.language)}`
+                    : num(p.beat, i18n.language)}{' '}
+                  Hz · {p.minutes} {t('common.min')}
                 </T>
               </LinearGradient>
             </Squish>
@@ -270,7 +290,14 @@ export default function Home() {
   );
 }
 
-function QuickCard(props: { title: string; value: string; sub: string; color: string; soft: string; onPress: () => void }) {
+function QuickCard(props: {
+  title: string;
+  value: string;
+  sub: string;
+  color: string;
+  soft: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={{ flex: 1 }}>
       <LinearGradient
@@ -278,7 +305,14 @@ function QuickCard(props: { title: string; value: string; sub: string; color: st
         start={{ x: 0, y: 0 }}
         end={{ x: 0.6, y: 1 }}
         style={[styles.quick, { borderColor: hexA(props.color, 0.35) }]}>
-        <DriftGlow color={props.color} size={160} opacity={0.35} range={30} duration={9000} style={{ right: -60, top: -50 }} />
+        <DriftGlow
+          color={props.color}
+          size={160}
+          opacity={0.35}
+          range={30}
+          duration={9000}
+          style={{ right: -60, top: -50 }}
+        />
         <T v="eyebrow" style={{ color: props.soft, letterSpacing: 1 }}>
           {props.title}
         </T>
@@ -310,7 +344,14 @@ const styles = StyleSheet.create({
   heroTitleWide: { fontSize: 44, lineHeight: 46 },
   suggest: { width: 168, height: 178, borderRadius: 24, borderWidth: 1, padding: 14 },
   suggestDot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  suggestPlay: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  suggestPlay: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   hero: { minHeight: 190, borderRadius: 28 },
   playBtn: {
     alignSelf: 'flex-start',
@@ -323,7 +364,14 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: colors.text,
   },
-  playIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  playIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   moodRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   mood: {
     flex: 1,
@@ -336,5 +384,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.glass,
   },
   quick: { borderRadius: 22, padding: 16, borderWidth: 1, overflow: 'hidden' },
-  penBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center' },
+  penBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.violet,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
+
+async function latestMoodToday(): Promise<number | null> {
+  const today = await listCheckins(dayKey());
+  return today.length ? today[today.length - 1].mood : null;
+}

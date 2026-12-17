@@ -162,6 +162,7 @@ const en = {
     hold: 'Hold',
     exhale: 'Breathe out',
     done: 'Session done',
+    doneSubShort: '{{seconds}} sec tuned in. Every bit counts.',
     doneSub: '{{minutes}} min tuned in. Nice.',
     checkinNow: 'Do a vibe check',
     favourite: 'Save to favourites',

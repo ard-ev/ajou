@@ -164,6 +164,7 @@ const fr: Strings = {
     hold: 'Bloque',
     exhale: 'Expire',
     done: 'Séance terminée',
+    doneSubShort: '{{seconds}} s en phase. Chaque instant compte.',
     doneSub: '{{minutes}} min en phase. Bien joué.',
     checkinNow: 'Faire un vibe check',
     favourite: 'Ajouter aux favoris',

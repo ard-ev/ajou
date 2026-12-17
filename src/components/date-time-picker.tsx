@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Pressable } from './pressable';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -79,44 +73,67 @@ export function DateTimePicker({
       </View>
 
       <View style={styles.grid}>
-        {weekdays.map((w, i) => (
-          <View key={`w${i}`} style={styles.slot}>
-            <T style={styles.weekday}>{w}</T>
+        <View style={styles.row}>
+          {weekdays.map((w, i) => (
+            <View key={`w${i}`} style={styles.slot}>
+              <T style={styles.weekday}>{w}</T>
+            </View>
+          ))}
+        </View>
+        {/* fixed rows of seven: percentage widths can round past 100 % and wrap a day into the next row */}
+        {Array.from({ length: Math.ceil(cells.length / 7) }, (_, r) => (
+          <View key={`r${r}`} style={styles.row}>
+            {cells
+              .slice(r * 7, r * 7 + 7)
+              .concat(Array(Math.max(0, r * 7 + 7 - cells.length)).fill(null))
+              .map((day, j) => {
+                const i = r * 7 + j;
+
+                if (day == null) return <View key={`e${i}`} style={styles.slot} />;
+                const date = new Date(month.getFullYear(), month.getMonth(), day);
+                const past = date < today;
+                const selected = sameDay(date, value);
+                const isToday = sameDay(date, today);
+                return (
+                  <View key={day} style={styles.slot}>
+                    <Pressable
+                      disabled={past}
+                      onPress={() => pickDay(day)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected, disabled: past }}
+                      accessibilityLabel={date.toLocaleDateString(lng, { day: 'numeric', month: 'long' })}
+                      style={({ pressed }) => [
+                        styles.cell,
+                        isToday && !selected && { borderColor: `${color}AA` },
+                        selected && {
+                          backgroundColor: color,
+                          borderColor: color,
+                          shadowColor: color,
+                          shadowOpacity: 0.6,
+                          shadowRadius: 10,
+                        },
+                        pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] },
+                      ]}>
+                      {selected && (
+                        <Animated.View
+                          entering={FadeIn.duration(180)}
+                          style={[StyleSheet.absoluteFill, styles.sheen]}
+                        />
+                      )}
+                      <T
+                        style={{
+                          fontFamily: selected ? fonts.bold : fonts.medium,
+                          fontSize: 15,
+                          color: selected ? colors.ink : past ? 'rgba(255,255,255,0.22)' : colors.text,
+                        }}>
+                        {day}
+                      </T>
+                    </Pressable>
+                  </View>
+                );
+              })}
           </View>
         ))}
-        {cells.map((day, i) => {
-          if (day == null) return <View key={`e${i}`} style={styles.slot} />;
-          const date = new Date(month.getFullYear(), month.getMonth(), day);
-          const past = date < today;
-          const selected = sameDay(date, value);
-          const isToday = sameDay(date, today);
-          return (
-            <View key={day} style={styles.slot}>
-              <Pressable
-                disabled={past}
-                onPress={() => pickDay(day)}
-                accessibilityRole="button"
-                accessibilityState={{ selected, disabled: past }}
-                accessibilityLabel={date.toLocaleDateString(lng, { day: 'numeric', month: 'long' })}
-                style={({ pressed }) => [
-                  styles.cell,
-                  isToday && !selected && { borderColor: `${color}AA` },
-                  selected && { backgroundColor: color, borderColor: color, shadowColor: color, shadowOpacity: 0.6, shadowRadius: 10 },
-                  pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] },
-                ]}>
-                {selected && <Animated.View entering={FadeIn.duration(180)} style={[StyleSheet.absoluteFill, styles.sheen]} />}
-                <T
-                  style={{
-                    fontFamily: selected ? fonts.bold : fonts.medium,
-                    fontSize: 15,
-                    color: selected ? colors.ink : past ? 'rgba(255,255,255,0.22)' : colors.text,
-                  }}>
-                  {day}
-                </T>
-              </Pressable>
-            </View>
-          );
-        })}
       </View>
 
       <View style={styles.timeRow}>
@@ -183,7 +200,10 @@ function Wheel({
 
   return (
     <View style={[styles.wheel, { width }]}>
-      <View pointerEvents="none" style={[styles.wheelBand, { borderColor: `${color}66`, backgroundColor: `${color}1F` }]} />
+      <View
+        pointerEvents="none"
+        style={[styles.wheelBand, { borderColor: `${color}66`, backgroundColor: `${color}1F` }]}
+      />
       <ScrollView
         ref={ref}
         showsVerticalScrollIndicator={false}
@@ -195,7 +215,12 @@ function Wheel({
         contentContainerStyle={{ paddingVertical: ROW }}
         nestedScrollEnabled>
         {items.map((v, i) => (
-          <Pressable key={v} onPress={() => onChange(v)} style={styles.wheelRow} accessibilityRole="button" accessibilityLabel={label(v)}>
+          <Pressable
+            key={v}
+            onPress={() => onChange(v)}
+            style={styles.wheelRow}
+            accessibilityRole="button"
+            accessibilityLabel={label(v)}>
             <T
               style={{
                 fontFamily: i === shown ? fonts.bold : fonts.medium,
@@ -221,9 +246,16 @@ function sameDay(a: Date, b: Date) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.text, textTransform: 'capitalize' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
-  slot: { width: `${100 / 7}%`, padding: 3, alignItems: 'center' },
-  weekday: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted, textTransform: 'uppercase', paddingBottom: 4 },
+  grid: { marginHorizontal: -3 },
+  row: { flexDirection: 'row' },
+  slot: { flex: 1, padding: 3, alignItems: 'center' },
+  weekday: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    paddingBottom: 4,
+  },
   cell: {
     width: '100%',
     maxWidth: 48,

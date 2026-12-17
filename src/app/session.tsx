@@ -386,7 +386,8 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const top = useTopInset();
-  const minutes = Math.max(1, Math.round((seconds ?? 0) / 60));
+  const secs = Math.round(seconds ?? 0);
+  const minutes = Math.max(1, Math.round(secs / 60));
   return (
     <View
       style={[
@@ -399,7 +400,7 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
       </View>
       <T style={{ fontFamily: fonts.display, fontSize: 40, marginTop: 32 }}>{t('player.done')}</T>
       <T v="body" style={{ color: colors.textSoft, marginTop: 8 }}>
-        {t('player.doneSub', { minutes })}
+        {secs < 60 ? t('player.doneSubShort', { seconds: secs }) : t('player.doneSub', { minutes })}
       </T>
       <View style={{ marginTop: 'auto', alignSelf: 'stretch', gap: 10 }}>
         <PillButton

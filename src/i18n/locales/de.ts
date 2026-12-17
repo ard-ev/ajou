@@ -164,6 +164,7 @@ const de: Strings = {
     hold: 'Halten',
     exhale: 'Ausatmen',
     done: 'Session fertig',
+    doneSubShort: '{{seconds}} Sek. eingeschwungen. Jeder Moment zählt.',
     doneSub: '{{minutes}} Min. eingeschwungen. Stark.',
     checkinNow: 'Vibe-Check machen',
     favourite: 'Als Favorit speichern',

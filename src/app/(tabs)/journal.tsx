@@ -226,7 +226,11 @@ export default function Journal() {
             rail && { alignSelf: 'auto', left: 0, right: railSpace, alignItems: 'center' },
           ]}>
           <Animated.View entering={FadeInDown.springify().damping(15)} exiting={FadeOutDown.duration(120)}>
-            <Squish style={styles.dialItem} onPress={() => open('vibe')} accessibilityLabel={t('journal.addVibe')}>
+            <Squish
+              tilt={false}
+              style={styles.dialItem}
+              onPress={() => open('vibe')}
+              accessibilityLabel={t('journal.addVibe')}>
               <View style={[styles.dialIcon, { backgroundColor: colors.violet }]}>
                 <IconSpark size={18} />
               </View>
@@ -241,7 +245,11 @@ export default function Journal() {
             </Squish>
           </Animated.View>
           <Animated.View entering={FadeInDown.delay(60).springify().damping(15)} exiting={FadeOutDown.duration(120)}>
-            <Squish style={styles.dialItem} onPress={() => open('entry')} accessibilityLabel={t('journal.addEntry')}>
+            <Squish
+              tilt={false}
+              style={styles.dialItem}
+              onPress={() => open('entry')}
+              accessibilityLabel={t('journal.addEntry')}>
               <View style={[styles.dialIcon, { backgroundColor: colors.pink }]}>
                 <IconPen size={18} />
               </View>

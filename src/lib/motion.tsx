@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { Platform, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import Animated, {
   SensorType,
@@ -130,8 +130,17 @@ export function Squish({
   style,
   children,
   scaleTo = 0.95,
+  tilt,
   ...rest
-}: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number; children?: ReactNode }) {
+}: Omit<PressableProps, 'style'> & {
+  style?: StyleProp<ViewStyle>;
+  scaleTo?: number;
+  /** 3D dip towards the finger. Off by default for floating (absolutely placed) buttons and menus: iOS cuts a
+   * tilted layer against the dimmed backdrop under them. */
+  tilt?: boolean;
+  children?: ReactNode;
+}) {
+  const tilts = tilt ?? StyleSheet.flatten(style)?.position !== 'absolute';
   const s = useSharedValue(1);
   // the surface dips towards where the finger lands, like pressing into a soft pane
   const rx = useSharedValue(0);
@@ -150,11 +159,13 @@ export function Squish({
       }}
       onPressIn={(e) => {
         const { locationX, locationY } = e.nativeEvent;
-        const { w, h } = size.get();
+        const { w, h } = tilts ? size.get() : { w: 0, h: 0 };
         // wide buttons tilt less sideways, so a long pill doesn't swing like a door
         const maxY = Math.min(10, (60 / w) * 10);
-        rx.set(withSpring(clamp((0.5 - locationY / h) * 2) * -8, { damping: 15, stiffness: 400 }));
-        ry.set(withSpring(clamp((locationX / w - 0.5) * 2) * maxY, { damping: 15, stiffness: 400 }));
+        if (w > 0 && h > 0) {
+          rx.set(withSpring(clamp((0.5 - locationY / h) * 2) * -8, { damping: 15, stiffness: 400 }));
+          ry.set(withSpring(clamp((locationX / w - 0.5) * 2) * maxY, { damping: 15, stiffness: 400 }));
+        }
         s.set(withSpring(scaleTo, { damping: 15, stiffness: 400 }));
         rest.onPressIn?.(e);
       }}

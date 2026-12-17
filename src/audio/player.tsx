@@ -108,10 +108,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, [engine, resolveMode]);
 
+  const finishing = useRef(false);
   const finish = useCallback(
     async (completed: boolean) => {
       const cur = stateRef.current;
-      if (!cur.program) return;
+      // stop can arrive twice during the fade-out (button + lock-screen control): end the session only once
+      if (!cur.program || finishing.current) return;
+      finishing.current = true;
+      const program = cur.program;
       const seconds = elapsedNow(clock.current, cur.playing);
       if (completed) engine.gong();
       await engine.stop(completed ? 6 : 3);
@@ -124,7 +128,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }).catch((e) => console.warn('session save failed', e));
       setS((p) => ({
         ...p,
-        finishedColor: p.program?.color ?? null,
+        finishedColor: program.color,
         program: null,
         playing: false,
         elapsed: 0,
@@ -156,6 +160,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(
     async (program: Program, minutes?: number) => {
+      finishing.current = false;
       const headphones = isNative ? await headphonesConnected() : true;
       // every new session starts from the Settings choice; the switch in the player overrides it for that session
       const choice = defaultChoice;

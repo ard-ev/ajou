@@ -164,6 +164,7 @@ const it: Strings = {
     hold: 'Trattieni',
     exhale: 'Espira',
     done: 'Sessione finita',
+    doneSubShort: '{{seconds}} s in sintonia. Ogni momento conta.',
     doneSub: '{{minutes}} min in sintonia. Grande.',
     checkinNow: 'Fai un vibe check',
     favourite: 'Salva nei preferiti',
