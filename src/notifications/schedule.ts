@@ -72,7 +72,7 @@ export async function rescheduleAll(prefs: NotificationPrefs, activeToday: boole
   if (prefs.monthly) {
     // Explicit dates for the next 12 months, so "last day of the month" works in every month.
     // The schedule is rebuilt on every app start, so it never runs out.
-    for (const at of monthlyDates(prefs.monthlyDay, prefs.monthlyHour, prefs.monthlyMinute, 12)) {
+    for (const at of monthlyDates(prefs.monthlyDay, prefs.monthlyHour, prefs.monthlyMinute, 12, prefs.monthlyStart)) {
       await Notifications.scheduleNotificationAsync({
         content: { title: t('notif.monthlyTitle'), body: t('notif.monthlyBody'), data: { url: '/insights' } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
@@ -93,8 +93,20 @@ export async function rescheduleAll(prefs: NotificationPrefs, activeToday: boole
   return true;
 }
 
-/** The next `count` monthly dates on `day` (1–31, or -1 = last day), from now on. 29–31 fall back to the last day of shorter months. */
-export function monthlyDates(day: number, hour: number, minute: number, count: number, from = new Date()): Date[] {
+/**
+ * The next `count` monthly dates on `day` (1–31, or -1 = last day), from now on. 29–31 fall back to the last day of
+ * shorter months. `start` (YYYY-MM-DD, the date picked in the calendar) delays the first one until that day.
+ */
+export function monthlyDates(
+  day: number,
+  hour: number,
+  minute: number,
+  count: number,
+  start?: string | null,
+  now = new Date(),
+): Date[] {
+  const begin = start ? new Date(`${start}T00:00:00`) : null;
+  const from = begin && !Number.isNaN(begin.getTime()) && begin.getTime() > now.getTime() ? begin : now;
   const out: Date[] = [];
   for (let m = 0; out.length < count && m < count + 1; m++) {
     const y = from.getFullYear();
@@ -102,7 +114,7 @@ export function monthlyDates(day: number, hour: number, minute: number, count: n
     const last = new Date(y, mo + 1, 0).getDate();
     const d = day === -1 ? last : Math.min(Math.max(1, day), last);
     const at = new Date(y, mo, d, hour, minute, 0, 0);
-    if (at.getTime() > from.getTime()) out.push(at);
+    if (at.getTime() > now.getTime() && at.getTime() >= from.getTime()) out.push(at);
   }
   return out;
 }

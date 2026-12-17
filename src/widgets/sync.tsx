@@ -1,21 +1,42 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Platform } from 'react-native';
 
-import { todaysProgram } from '@/audio/programs';
+import { getProgram, todaysProgram } from '@/audio/programs';
 import { listCheckins, listJournal, listSessions, subscribe } from '@/db/repo';
 import { addDays, dayKey } from '@/lib/date';
 import { num } from '@/lib/format';
+import { useSettings } from '@/lib/settings';
 import { activeDaySet, buildDays, streak } from '@/lib/stats';
 
 import { WIDGETS } from './aujou-widgets';
-import type { WidgetData } from './types';
+import { EMPTY_WIDGET_DATA, WIDGET_THEMES, type WidgetData } from './types';
 
-/** Sends fresh, translated data to the home-screen widgets whenever the app's data or language changes. */
+// The data last sent to the widgets, so You → Widgets can preview exactly what the home screen shows.
+let current: WidgetData = EMPTY_WIDGET_DATA;
+const listeners = new Set<() => void>();
+function publish(data: WidgetData) {
+  current = data;
+  listeners.forEach((l) => l());
+}
+
+export function useWidgetData(): WidgetData {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => current,
+  );
+}
+
+/** Sends fresh, translated data to the home-screen widgets whenever the app's data, language or widget settings change. */
 export function WidgetSync() {
   const { t, i18n } = useTranslation();
+  const { prefs, loaded } = useSettings();
+  const w = prefs.widgets;
   useEffect(() => {
-    if (Platform.OS === 'web' || WIDGETS.length === 0) return;
+    if (!loaded) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const push = () => {
       clearTimeout(timer);
@@ -30,16 +51,21 @@ export function WidgetSync() {
             listSessions(),
           ]);
           const days = buildDays(7, c, s, j);
-          const today = todaysProgram();
+          const auto = w.program === 'auto';
+          const program = (!auto && getProgram(w.program)) || todaysProgram();
+          const theme = WIDGET_THEMES[w.theme] ?? WIDGET_THEMES.violet;
           const lng = i18n.language;
           const data: WidgetData = {
+            bg: theme.bg,
+            accent: theme.accent,
+            showStreak: w.showStreak,
             streak: streak(activeDaySet(allC, allS, j)),
             streakLabel: t('widgets.streak'),
-            todayEyebrow: t('home.todays'),
-            todayId: today.id,
-            todayName: t(`programs.${today.id}.name`),
-            todayMeta: `${num(today.beat, lng)} Hz · ${today.minutes} ${t('common.min')}`,
-            todayColor: today.color,
+            todayEyebrow: auto ? t('home.todays') : t('widgets.favorite'),
+            todayId: program.id,
+            todayName: t(`programs.${program.id}.name`),
+            todayMeta: `${num(program.beat, lng)} Hz · ${program.minutes} ${t('common.min')}`,
+            todayColor: program.color,
             playLabel: t('home.play'),
             vibeTitle: t('home.vibe'),
             moods: [1, 2, 3, 4, 5].map((m) => t(`moods.${m}`)),
@@ -49,11 +75,12 @@ export function WidgetSync() {
             weekMinutes: Math.round(days.reduce((a, d) => a + d.minutes, 0)),
             minutesLabel: t('widgets.minutes'),
           };
-          for (const w of WIDGETS) w.updateSnapshot(data);
+          publish(data);
+          if (Platform.OS !== 'web') for (const widget of WIDGETS) widget.updateSnapshot(data);
         } catch (e) {
           console.warn('widgets', e);
         }
-      }, 1000);
+      }, 600);
     };
     push();
     const unsub = subscribe(push);
@@ -63,6 +90,6 @@ export function WidgetSync() {
       unsub();
       app.remove();
     };
-  }, [t, i18n.language]);
+  }, [t, i18n.language, loaded, w.theme, w.program, w.showStreak]);
   return null;
 }

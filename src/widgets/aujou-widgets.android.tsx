@@ -26,7 +26,7 @@ export const StreakWidget = createWidget<WidgetData>(
     return (
       <Column
         verticalArrangement="spaceBetween"
-        modifiers={[fillMaxSize(), cornerRadius(24), background('#141022'), paddingAll(14), openURL(`aujou://play/${p.todayId}`)]}>
+        modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(14), openURL(`aujou://play/${p.todayId}`)]}>
         <Column>
           <Text color="#FFD3BF" style={{ fontSize: 15, fontWeight: '700' }}>{`🔥 ${p.streak}`}</Text>
           <Text color="#A9A3C4" style={{ fontSize: 11 }}>
@@ -57,7 +57,7 @@ export const VibeWidget = createWidget<WidgetData>(
     'widget';
     const MOOD = ['#3A3550', '#5B4A8A', '#8B5CF6', '#C084FC', '#F472B6'];
     return (
-      <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), cornerRadius(24), background('#141022'), paddingAll(14)]}>
+      <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(14)]}>
         <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
           <Text color="#F4F2FF" style={{ fontSize: 15, fontWeight: '600' }}>
             {p.vibeTitle}
@@ -111,7 +111,7 @@ export const WeekWidget = createWidget<WidgetData>(
     return (
       <Column
         verticalArrangement="spaceBetween"
-        modifiers={[fillMaxSize(), cornerRadius(24), background('#141022'), paddingAll(16), openURL('aujou://insights')]}>
+        modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(16), openURL('aujou://insights')]}>
         <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
           <Text color="#F4F2FF" style={{ fontSize: 22, fontFamily: 'serif' }}>
             {p.weekTitle}

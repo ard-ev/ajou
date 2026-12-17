@@ -3,6 +3,11 @@
  * sends finished, translated strings and numbers whenever its data changes.
  */
 export type WidgetData = {
+  /** Background gradient, light to dark (see WIDGET_THEMES). */
+  bg: string[];
+  /** Highlight colour of the theme (streak, buttons). */
+  accent: string;
+  showStreak: boolean;
   streak: number;
   streakLabel: string; // "days in a row"
   todayEyebrow: string; // "Today's frequency"
@@ -22,7 +27,29 @@ export type WidgetData = {
 
 export const MOOD_COLORS = ['#3A3550', '#5B4A8A', '#8B5CF6', '#C084FC', '#F472B6'];
 
+export type WidgetTheme = 'violet' | 'ember' | 'mint' | 'midnight';
+
+export const WIDGET_THEMES: Record<WidgetTheme, { bg: string[]; accent: string }> = {
+  violet: { bg: ['#3B2A6B', '#141022', '#07070C'], accent: '#FFD3BF' },
+  ember: { bg: ['#6B2E14', '#1E110B', '#07070C'], accent: '#FFD3BF' },
+  mint: { bg: ['#14524A', '#0B1A19', '#07070C'], accent: '#B5F5EA' },
+  midnight: { bg: ['#16161F', '#0B0B12', '#000000'], accent: '#C4B5FD' },
+};
+
+/** What the user set under You → Widgets. */
+export type WidgetPrefs = {
+  theme: WidgetTheme;
+  /** 'auto' = today's frequency, else a program id. */
+  program: string;
+  showStreak: boolean;
+};
+
+export const DEFAULT_WIDGET_PREFS: WidgetPrefs = { theme: 'violet', program: 'auto', showStreak: true };
+
 export const EMPTY_WIDGET_DATA: WidgetData = {
+  bg: WIDGET_THEMES.violet.bg,
+  accent: WIDGET_THEMES.violet.accent,
+  showStreak: true,
   streak: 0,
   streakLabel: 'days in a row',
   todayEyebrow: "Today's frequency",

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { BeatMode, Mix } from '@/audio/engine';
 import { getSetting, setSetting } from '@/db/repo';
 import i18n, { resolveLanguage, type LanguageSetting } from '@/i18n';
+import { DEFAULT_WIDGET_PREFS, type WidgetPrefs } from '@/widgets/types';
 
 export type NotificationPrefs = {
   reminder: boolean;
@@ -15,10 +16,12 @@ export type NotificationPrefs = {
   weeklyHour: number;
   weeklyMinute: number;
   monthly: boolean;
-  /** 1–28, or -1 for the last day of the month. */
+  /** 1–31 (shorter months use their last day); -1 = last day, from older versions. */
   monthlyDay: number;
   monthlyHour: number;
   monthlyMinute: number;
+  /** YYYY-MM-DD picked in the calendar: the first review comes on that day, then monthly. */
+  monthlyStart?: string | null;
   streak: boolean;
   streakHour: number;
   streakMinute: number;
@@ -33,6 +36,7 @@ export type Prefs = {
   safetyAccepted: boolean;
   mix: Mix;
   notifications: NotificationPrefs;
+  widgets: WidgetPrefs;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -59,6 +63,7 @@ export const DEFAULT_PREFS: Prefs = {
     streakHour: 21,
     streakMinute: 0,
   },
+  widgets: DEFAULT_WIDGET_PREFS,
 };
 
 async function loadPrefs(): Promise<Prefs> {
@@ -68,6 +73,7 @@ async function loadPrefs(): Promise<Prefs> {
     ...stored,
     mix: { ...DEFAULT_PREFS.mix, ...stored.mix },
     notifications: { ...DEFAULT_PREFS.notifications, ...stored.notifications },
+    widgets: { ...DEFAULT_PREFS.widgets, ...stored.widgets },
   };
   await i18n.changeLanguage(resolveLanguage(merged.language));
   return merged;

@@ -5,14 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import type { BeatMode } from '@/audio/engine';
-import { MonthDayPicker } from '@/components/month-day-picker';
-import { Chip, Glass, IconButton, PageHero, Row, Screen, Segmented, SectionHeader, T } from '@/components/ui';
+import { DateTimePicker } from '@/components/date-time-picker';
+import { WidgetSettings } from '@/components/widget-settings';
+import { CollapsibleSection } from '@/components/collapsible-section';
+import { Chip, IconButton, PageHero, Row, Screen, Segmented, T } from '@/components/ui';
 import { wipeAll } from '@/db/wipe';
 import { notifyChanged } from '@/db/repo';
 import { LANGUAGE_NAMES, LANGUAGES, type LanguageSetting } from '@/i18n';
 import { useSettings, type NotificationPrefs } from '@/lib/settings';
 import { ensurePermission, monthlyDates } from '@/notifications/schedule';
 import { formatClock, uses24h } from '@/lib/clock';
+import { dayKey } from '@/lib/date';
 import { colors } from '@/theme/tokens';
 
 export default function You() {
@@ -33,9 +36,19 @@ export default function You() {
   // Mon … Sun in the user's language; values are expo weekdays (1 = Sunday).
   const weekdays = [2, 3, 4, 5, 6, 7, 1].map((wd) => ({
     wd,
-    label: new Date(2024, 0, 6 + wd).toLocaleDateString(i18n.language, { weekday: 'short' }),
+    label: new Date(2024, 0, 6 + wd).toLocaleDateString(i18n.language, {
+      weekday: 'short',
+    }),
   }));
-  const [nextAt] = monthlyDates(n.monthlyDay, n.monthlyHour, n.monthlyMinute, 1);
+  const [nextAt] = monthlyDates(n.monthlyDay, n.monthlyHour, n.monthlyMinute, 1, n.monthlyStart);
+  // The picked date is the first review; it then repeats on that day every month.
+  const pickMonthly = (d: Date) =>
+    setNotif({
+      monthlyDay: d.getDate(),
+      monthlyHour: d.getHours(),
+      monthlyMinute: d.getMinutes(),
+      monthlyStart: dayKey(d),
+    });
   const nextMonthly = nextAt?.toLocaleString(i18n.language, {
     weekday: 'short',
     day: 'numeric',
@@ -63,21 +76,29 @@ export default function You() {
     <Screen glow="ember">
       <PageHero title={t('settings.title')} glow="ember" />
 
-      <SectionHeader title={t('settings.language')} />
-      <View style={styles.wrap}>
-        {(['system', ...LANGUAGES] as LanguageSetting[]).map((l) => (
-          <Chip
-            key={l}
-            label={l === 'system' ? t('settings.system') : LANGUAGE_NAMES[l]}
-            selected={prefs.language === l}
-            color={colors.violet}
-            onPress={() => update({ language: l })}
-          />
-        ))}
-      </View>
+      <CollapsibleSection
+        icon="🌐"
+        title={t('settings.language')}
+        summary={prefs.language === 'system' ? t('settings.system') : LANGUAGE_NAMES[prefs.language]}
+      >
+        <View style={styles.wrap}>
+          {(['system', ...LANGUAGES] as LanguageSetting[]).map((l) => (
+            <Chip
+              key={l}
+              label={l === 'system' ? t('settings.system') : LANGUAGE_NAMES[l]}
+              selected={prefs.language === l}
+              color={colors.violet}
+              onPress={() => update({ language: l })}
+            />
+          ))}
+        </View>
+      </CollapsibleSection>
 
-      <SectionHeader title={t('settings.sound')} />
-      <Glass style={{ gap: 14 }}>
+      <CollapsibleSection
+        icon="🎧"
+        title={t('settings.sound')}
+        summary={prefs.autoMode ? t('settings.autoMode') : t(`player.${prefs.preferredMode}`)}
+      >
         <Toggle
           label={t('settings.autoMode')}
           hint={t('settings.autoModeHint')}
@@ -98,10 +119,15 @@ export default function You() {
           </View>
         )}
         <Toggle label={t('settings.haptics')} value={prefs.haptics} onChange={(v) => update({ haptics: v })} />
-      </Glass>
+      </CollapsibleSection>
 
-      <SectionHeader title={t('settings.notifications')} />
-      <Glass style={{ gap: 14 }}>
+      <CollapsibleSection
+        icon="🔔"
+        title={t('settings.notifications')}
+        summary={t('summary.notifOn', {
+          count: [n.reminder, n.weekly, n.monthly, n.streak].filter(Boolean).length,
+        })}
+      >
         <Toggle label={t('settings.reminder')} value={n.reminder} onChange={(v) => setNotif({ reminder: v })} />
         {n.reminder && (
           <SubRow label={t('settings.reminderTime')}>
@@ -128,7 +154,11 @@ export default function You() {
               ))}
             </View>
             <SubRow label={t('settings.notifTime')}>
-              <TimeStepper hour={n.weeklyHour} minute={n.weeklyMinute} onChange={(h, m) => setNotif({ weeklyHour: h, weeklyMinute: m })} />
+              <TimeStepper
+                hour={n.weeklyHour}
+                minute={n.weeklyMinute}
+                onChange={(h, m) => setNotif({ weeklyHour: h, weeklyMinute: m })}
+              />
             </SubRow>
           </>
         )}
@@ -136,18 +166,8 @@ export default function You() {
         <Toggle label={t('settings.monthly')} value={n.monthly} onChange={(v) => setNotif({ monthly: v })} />
         {n.monthly && (
           <>
-            <T v="eyebrow" style={{ marginTop: 4 }}>
-              {t('settings.notifDayOfMonth')}
-            </T>
-            <MonthDayPicker value={n.monthlyDay} onChange={(d) => setNotif({ monthlyDay: d })} lastDayLabel={t('settings.notifLastDay')} />
+            {nextAt && <DateTimePicker value={nextAt} onChange={pickMonthly} />}
             {n.monthlyDay > 28 && <T v="small">{t('settings.notifShortMonths')}</T>}
-            <SubRow label={t('settings.notifTime')}>
-              <TimeStepper
-                hour={n.monthlyHour}
-                minute={n.monthlyMinute}
-                onChange={(h, m) => setNotif({ monthlyHour: h, monthlyMinute: m })}
-              />
-            </SubRow>
             <T v="small" style={{ color: colors.violetSoft }}>
               {t('settings.notifNext', { date: nextMonthly })}
             </T>
@@ -173,23 +193,47 @@ export default function You() {
             />
           </SubRow>
         )}
-      </Glass>
+      </CollapsibleSection>
 
-      <SectionHeader title={t('settings.privacy')} />
-      <Glass style={{ gap: 14 }}>
+      <CollapsibleSection
+        icon="▦"
+        title={t('widgets.title')}
+        summary={`${t(`widgets.themes.${prefs.widgets.theme}`)} · ${prefs.widgets.program === 'auto' ? t('widgets.auto') : t(`programs.${prefs.widgets.program}.name`)}`}
+      >
+        <WidgetSettings onChange={(patch) => update({ widgets: { ...prefs.widgets, ...patch } })} />
+        <Divider />
+        <Toggle
+          label={t('widgets.showStreak')}
+          value={prefs.widgets.showStreak}
+          onChange={(v) => update({ widgets: { ...prefs.widgets, showStreak: v } })}
+        />
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        icon="🔒"
+        title={t('settings.privacy')}
+        summary={prefs.journalLock ? t('summary.journalLocked') : t('summary.onDevice')}
+      >
         <T v="small">{t('settings.privacyText')}</T>
         {Platform.OS !== 'web' && (
-          <Toggle label={t('settings.journalLock')} value={prefs.journalLock} onChange={(v) => update({ journalLock: v })} />
+          <Toggle
+            label={t('settings.journalLock')}
+            value={prefs.journalLock}
+            onChange={(v) => update({ journalLock: v })}
+          />
         )}
         <Pressable accessibilityRole="button" onPress={deleteEverything} style={styles.danger}>
           <T v="label" style={{ color: '#FCA5A5' }}>
             {t('settings.deleteAll')}
           </T>
         </Pressable>
-      </Glass>
+      </CollapsibleSection>
 
-      <SectionHeader title={t('settings.about')} />
-      <Glass style={{ gap: 10 }}>
+      <CollapsibleSection
+        icon="ℹ︎"
+        title={t('settings.about')}
+        summary={`${t('settings.version')} ${Constants.expoConfig?.version ?? '1.0.0'}`}
+      >
         <T v="small">{t('settings.free')}</T>
         <Pressable accessibilityRole="button" onPress={() => router.push('/safety')}>
           <T v="label" style={{ color: colors.violetSoft }}>
@@ -199,7 +243,7 @@ export default function You() {
         <T v="small" style={{ color: colors.textMuted }}>
           {t('settings.version')} {Constants.expoConfig?.version ?? '1.0.0'}
         </T>
-      </Glass>
+      </CollapsibleSection>
     </Screen>
   );
 }
@@ -228,7 +272,10 @@ function Toggle({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: 'rgba(255,255,255,0.15)', true: colors.violetDeep }}
+        trackColor={{
+          false: 'rgba(255,255,255,0.15)',
+          true: colors.violetDeep,
+        }}
         thumbColor={colors.text}
         accessibilityLabel={label}
       />
