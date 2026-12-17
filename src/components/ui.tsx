@@ -16,11 +16,13 @@ import { useIsFocused } from 'expo-router';
 
 import { colors, fonts, radius } from '@/theme/tokens';
 
-import { usePlayer } from '@/audio/player';
+import { usePlayerLite } from '@/audio/player';
 import { notifyChanged } from '@/db/repo';
 import { useLayout, useTopInset } from '@/lib/layout';
 import { Squish } from '@/lib/motion';
 import { useSettings } from '@/lib/settings';
+
+import { LiveContext } from '@/lib/live';
 
 import { EdgeFade } from './edge-fade';
 import { DriftGlow, FlowGradient } from './glow';
@@ -83,7 +85,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const top = useTopInset();
-  const { program } = usePlayer();
+  const { program } = usePlayerLite();
   // clear the floating tab bar (68 + its offset) and the mini player above it while a session runs
   const tabClearance = layout.rail
     ? Math.max(insets.bottom, 12) + (program ? 72 : 0)
@@ -114,41 +116,43 @@ export function Screen({
     </View>
   );
   return (
-    <View style={styles.screen}>
-      <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
-      <DriftGlow
-        color={colors.ember}
-        size={360}
-        opacity={0.22}
-        range={70}
-        duration={14000}
-        style={{ top: 240, left: -180 }}
-      />
-      <DriftGlow
-        color={colors.mint}
-        size={300}
-        opacity={0.12}
-        range={80}
-        duration={17000}
-        style={{ top: 560, right: -140 }}
-      />
-      {scroll ? (
-        <>
-          <PullRefreshScroll onRefresh={refresh} topOffset={top} reloadOnTabReselect={focused}>
-            <View key={generation}>{body}</View>
-          </PullRefreshScroll>
-          {/* content scrolls softly out of view under the clock and behind the tab bar instead of being cut */}
-          <EdgeFade side="top" size={top + 28} strength={1} />
-          <EdgeFade
-            side="bottom"
-            size={layout.rail ? Math.max(insets.bottom, 12) + 24 : tabClearance + 12}
-            strength={0.9}
-          />
-        </>
-      ) : (
-        body
-      )}
-    </View>
+    <LiveContext.Provider value={focused}>
+      <View style={styles.screen}>
+        <DriftGlow color={glowColor} size={460} range={60} duration={11000} style={{ top: -190, right: -170 }} />
+        <DriftGlow
+          color={colors.ember}
+          size={360}
+          opacity={0.22}
+          range={70}
+          duration={14000}
+          style={{ top: 240, left: -180 }}
+        />
+        <DriftGlow
+          color={colors.mint}
+          size={300}
+          opacity={0.12}
+          range={80}
+          duration={17000}
+          style={{ top: 560, right: -140 }}
+        />
+        {scroll ? (
+          <>
+            <PullRefreshScroll onRefresh={refresh} topOffset={top} reloadOnTabReselect={focused}>
+              <View key={generation}>{body}</View>
+            </PullRefreshScroll>
+            {/* content scrolls softly out of view under the clock and behind the tab bar instead of being cut */}
+            <EdgeFade side="top" size={top + 28} strength={1} />
+            <EdgeFade
+              side="bottom"
+              size={layout.rail ? Math.max(insets.bottom, 12) + 24 : tabClearance + 12}
+              strength={0.9}
+            />
+          </>
+        ) : (
+          body
+        )}
+      </View>
+    </LiveContext.Provider>
   );
 }
 

@@ -11,6 +11,8 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+
+import { useLive } from '@/lib/live';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 /** Sine path over `width`, `cycles` periods, centred vertically. */
@@ -29,14 +31,27 @@ function sinePath(width: number, height: number, cycles: number, amp: number) {
  * Flowing wave that visualises a beat frequency: more Hz → denser wave and faster flow.
  * Three layered waves at different speeds give depth.
  */
-export function LiveWave({ hz, color, height = 70, width = 320 }: { hz: number; color: string; height?: number; width?: number }) {
+export function LiveWave({
+  hz,
+  color,
+  height = 70,
+  width = 320,
+}: {
+  hz: number;
+  color: string;
+  height?: number;
+  width?: number;
+}) {
   const reduce = useReducedMotion();
   // log scale: 0.5 Hz → ~1.5 cycles, 100 Hz → ~9 cycles across the view
   const cycles = Math.round(1.5 + (Math.log10(Math.max(0.5, hz)) + 0.3) * 3.2);
   const period = width / cycles;
   const speed = Math.max(900, 5200 - Math.log10(Math.max(0.5, hz)) * 1800);
   return (
-    <View style={{ height, width: '100%', overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={{ height, width: '100%', overflow: 'hidden' }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
       <WaveLayer
         width={width}
         height={height}
@@ -101,6 +116,7 @@ function WaveLayer({
   reverse?: boolean;
   glow?: boolean;
 }) {
+  const live = useLive();
   const x = useSharedValue(0);
   const breathe = useSharedValue(1);
   const full = width + period * 2;
@@ -109,11 +125,11 @@ function WaveLayer({
   useEffect(() => {
     cancelAnimation(x);
     cancelAnimation(breathe);
-    if (reduce) return;
+    if (reduce || !live) return;
     x.value = 0;
     x.value = withRepeat(withTiming(reverse ? period : -period, { duration, easing: Easing.linear }), -1, false);
     breathe.value = withRepeat(withTiming(0.7, { duration: 2400, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, [reduce, period, duration, reverse, x, breathe]);
+  }, [reduce, live, period, duration, reverse, x, breathe]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - period }, { scaleY: breathe.value }] }));
   const gid = `w${Math.round(period)}${opacity}`.replace('.', '');
@@ -136,24 +152,45 @@ function WaveLayer({
 }
 
 /** Ring that pulses outward around a dot, roughly at the program's rhythm. */
-export function PulseRing({ color, size = 40, hz = 6, active = true }: { color: string; size?: number; hz?: number; active?: boolean }) {
+export function PulseRing({
+  color,
+  size = 40,
+  hz = 6,
+  active = true,
+}: {
+  color: string;
+  size?: number;
+  hz?: number;
+  active?: boolean;
+}) {
   const reduce = useReducedMotion();
+  const live = useLive();
   const p = useSharedValue(0);
   useEffect(() => {
     cancelAnimation(p);
     p.value = 0;
-    if (reduce || !active) return;
+    if (reduce || !live || !active) return;
     const dur = Math.min(2600, Math.max(900, 2600 - Math.log10(Math.max(0.5, hz)) * 900));
     p.value = withRepeat(
       withSequence(withTiming(1, { duration: dur, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 0 })),
       -1,
     );
-  }, [reduce, active, hz, p]);
+  }, [reduce, live, active, hz, p]);
   const style = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - p.value), transform: [{ scale: 1 + p.value * 0.7 }] }));
   return (
     <Animated.View
       pointerEvents="none"
-      style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: color }, style]}
+      style={[
+        {
+          position: 'absolute',
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 1.5,
+          borderColor: color,
+        },
+        style,
+      ]}
     />
   );
 }
@@ -171,16 +208,20 @@ export function EqBars({ color, playing }: { color: string; playing: boolean }) 
 
 function EqBar({ i, color, playing }: { i: number; color: string; playing: boolean }) {
   const reduce = useReducedMotion();
+  const live = useLive();
   const h = useSharedValue(0.35);
   useEffect(() => {
     cancelAnimation(h);
-    if (reduce || !playing) {
+    if (reduce || !live || !playing) {
       h.value = withTiming(0.35);
       return;
     }
     const dur = 320 + i * 90;
-    h.value = withDelay(i * 80, withRepeat(withSequence(withTiming(1, { duration: dur }), withTiming(0.25, { duration: dur })), -1));
-  }, [reduce, playing, i, h]);
+    h.value = withDelay(
+      i * 80,
+      withRepeat(withSequence(withTiming(1, { duration: dur }), withTiming(0.25, { duration: dur })), -1),
+    );
+  }, [reduce, live, playing, i, h]);
   const style = useAnimatedStyle(() => ({ height: 16 * h.value }));
   return <Animated.View style={[{ width: 3, borderRadius: 2, backgroundColor: color }, style]} />;
 }

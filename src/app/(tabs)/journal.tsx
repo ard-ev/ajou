@@ -14,7 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconPen, IconPlus, IconSearch, IconSpark } from '@/components/icons';
-import { usePlayer } from '@/audio/player';
+import { usePlayerLite } from '@/audio/player';
 import { SwipeRow } from '@/components/swipe-row';
 import { Glass, PageHero, PillButton, Row, Screen, T } from '@/components/ui';
 import { deleteCheckin, deleteJournal, listCheckins, listJournal, type Checkin, type JournalEntry } from '@/db/repo';
@@ -34,7 +34,7 @@ export default function Journal() {
   const { columns, rail, railSpace, width } = useLayout();
   const { prefs } = useSettings();
   const insets = useSafeAreaInsets();
-  const player = usePlayer();
+  const player = usePlayerLite();
   const [search, setSearch] = useState('');
   const [menu, setMenu] = useState(false);
   const plusStyle = useAnimatedStyle(() => ({

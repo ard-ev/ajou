@@ -44,6 +44,10 @@ type PlayerApi = PlayerState & {
 
 const PlayerContext = createContext<PlayerApi | null>(null);
 
+/** What most screens need: changes only when a session starts, pauses or ends — not on every clock tick. */
+type PlayerLite = Pick<PlayerApi, 'program' | 'playing' | 'start'>;
+const PlayerLiteContext = createContext<PlayerLite | null>(null);
+
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -118,7 +122,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         mode: cur.mode,
         startedAt: clock.current.startedAt,
       }).catch((e) => console.warn('session save failed', e));
-      setS((p) => ({ ...p, finishedColor: p.program?.color ?? null, program: null, playing: false, elapsed: 0, finishedSeconds: seconds }));
+      setS((p) => ({
+        ...p,
+        finishedColor: p.program?.color ?? null,
+        program: null,
+        playing: false,
+        elapsed: 0,
+        finishedSeconds: seconds,
+      }));
     },
     [engine],
   );
@@ -256,7 +267,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [s, start, togglePause, finish, resolveMode, engine],
   );
 
-  return <PlayerContext.Provider value={api}>{children}</PlayerContext.Provider>;
+  const lite = useMemo<PlayerLite>(
+    () => ({ program: s.program, playing: s.playing, start }),
+    [s.program, s.playing, start],
+  );
+
+  return (
+    <PlayerContext.Provider value={api}>
+      <PlayerLiteContext.Provider value={lite}>{children}</PlayerLiteContext.Provider>
+    </PlayerContext.Provider>
+  );
 }
 
 function elapsedNow(c: { accumulated: number; resumedAt: number }, playing: boolean) {
@@ -266,5 +286,12 @@ function elapsedNow(c: { accumulated: number; resumedAt: number }, playing: bool
 export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext);
   if (!ctx) throw new Error('usePlayer outside PlayerProvider');
+  return ctx;
+}
+
+/** Program, playing and start only: use this unless the screen shows the running time or the mixer. */
+export function usePlayerLite(): PlayerLite {
+  const ctx = useContext(PlayerLiteContext);
+  if (!ctx) throw new Error('usePlayerLite outside PlayerProvider');
   return ctx;
 }

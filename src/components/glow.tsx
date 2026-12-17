@@ -10,6 +10,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { useLive } from '@/lib/live';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 /** Soft radial colour glow, like the orbs in the design. */
@@ -92,17 +93,18 @@ export function DriftGlow({
   duration?: number;
 }) {
   const reduce = useReducedMotion();
+  const live = useLive();
   const a = useSharedValue(0);
   const b = useSharedValue(0);
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !live) return;
     a.value = withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.sin) }), -1, true);
     b.value = withRepeat(withTiming(1, { duration: duration * 1.37, easing: Easing.inOut(Easing.sin) }), -1, true);
     return () => {
       cancelAnimation(a);
       cancelAnimation(b);
     };
-  }, [reduce, duration, a, b]);
+  }, [reduce, live, duration, a, b]);
   const anim = useAnimatedStyle(() => ({
     transform: [
       { translateX: (a.value * 2 - 1) * range },
@@ -128,17 +130,20 @@ export function FlowGradient({
   colors?: string[];
 }) {
   const reduce = useReducedMotion();
+  const live = useLive();
   const [w, setW] = useState(0);
   const x = useSharedValue(0);
   useEffect(() => {
-    if (reduce || !w) return;
+    if (reduce || !live || !w) return;
     x.value = withRepeat(withTiming(1, { duration: 6000, easing: Easing.inOut(Easing.sin) }), -1, true);
     return () => cancelAnimation(x);
-  }, [reduce, w, x]);
+  }, [reduce, live, w, x]);
   const anim = useAnimatedStyle(() => ({ transform: [{ translateX: -x.value * w * 2 }] }));
   return (
     <View style={[{ overflow: 'hidden' }, style]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: Math.max(w, 1) * 3 }, anim]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: Math.max(w, 1) * 3 }, anim]}>
         <LinearGradient
           colors={c as [string, string, ...string[]]}
           start={{ x: 0, y: 0 }}

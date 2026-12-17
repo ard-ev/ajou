@@ -263,6 +263,7 @@ const fr: Strings = {
     notifOn_other: '{{count}} rappels activés',
   },
   widgets: {
+    vibeSaved: 'Vibe enregistré · touche pour changer',
     streak: "jours d'affilée",
     week: 'Ta semaine',
     minutes: 'min cette semaine',

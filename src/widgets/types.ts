@@ -17,6 +17,12 @@ export type WidgetData = {
   todayColor: string;
   playLabel: string;
   vibeTitle: string;
+  /** Title once today's mood is set ("Vibe saved · tap to change"). */
+  vibeSaved?: string;
+  /** Latest mood logged today, 1–5. */
+  todayMood?: number | null;
+  /** Moods tapped on the widget that the app has not stored yet. */
+  pending?: { mood: number; at: number }[];
   moods: string[]; // 5 labels, 1 (low) … 5 (high)
   weekTitle: string;
   weekDays: string[]; // 7 narrow weekday labels, oldest first
@@ -59,6 +65,9 @@ export const EMPTY_WIDGET_DATA: WidgetData = {
   todayColor: '#A78BFA',
   playLabel: 'Play',
   vibeTitle: "How's your vibe?",
+  vibeSaved: 'Vibe saved',
+  todayMood: null,
+  pending: [],
   moods: ['meh', 'low', 'okay', 'good', 'lit'],
   weekTitle: 'Your week',
   weekDays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],

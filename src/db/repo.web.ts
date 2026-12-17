@@ -93,8 +93,8 @@ export async function listJournal(search = ''): Promise<JournalEntry[]> {
     .sort(byDesc);
 }
 
-export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>) {
-  const now = new Date();
+export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>, at?: Date) {
+  const now = at ?? new Date();
   store().checkins.push({
     ...c,
     note: c.note ? cleanText(c.note, MAX_NOTE) : null,

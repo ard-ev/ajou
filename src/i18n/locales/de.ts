@@ -263,6 +263,7 @@ const de: Strings = {
     notifOn_other: '{{count}} Erinnerungen an',
   },
   widgets: {
+    vibeSaved: 'Vibe gespeichert · tippe zum Ändern',
     streak: 'Tage in Folge',
     week: 'Deine Woche',
     minutes: 'Min. diese Woche',

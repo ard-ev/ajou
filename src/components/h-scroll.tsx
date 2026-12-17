@@ -1,11 +1,18 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-
-import { EdgeFade } from './edge-fade';
+import { Children, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 /**
  * Horizontal carousel: swipe on phones, snaps card by card.
- * In the web preview it can also be dragged with the mouse.
+ * Cards near an edge turn slightly away in 3D, shrink and fade to transparent, so nothing is hard-cut and no
+ * coloured overlay sits on the background glow. In the web preview it can also be dragged with the mouse.
  */
 export function HScroll({
   children,
@@ -20,7 +27,13 @@ export function HScroll({
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
-  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const ref = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
+  const x = useSharedValue(0);
+  const [viewW, setViewW] = useState(0);
+  const padLeft = Number(StyleSheet.flatten(contentContainerStyle)?.paddingLeft ?? 0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    x.value = e.contentOffset.x;
+  });
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -89,19 +102,54 @@ export function HScroll({
   }, [itemWidth, gap]);
 
   return (
-    <View style={style}>
-      <ScrollView
+    <View style={style} onLayout={(e) => setViewW(e.nativeEvent.layout.width)}>
+      <Animated.ScrollView
         ref={ref}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={itemWidth + gap}
         decelerationRate="fast"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[{ gap }, contentContainerStyle]}>
-        {children}
-      </ScrollView>
-      {/* cards slide out softly at the screen edges */}
-      <EdgeFade side="left" size={18} strength={0.85} />
-      <EdgeFade side="right" size={40} strength={0.92} />
+        {Children.toArray(children).map((child, i) => (
+          <DepthItem key={i} left={padLeft + i * (itemWidth + gap)} width={itemWidth} viewW={viewW} x={x}>
+            {child}
+          </DepthItem>
+        ))}
+      </Animated.ScrollView>
     </View>
   );
+}
+
+/** One card: flat and opaque inside the view, tilted away and faded where it leaves the screen. */
+function DepthItem({
+  left,
+  width,
+  viewW,
+  x,
+  children,
+}: {
+  left: number;
+  width: number;
+  viewW: number;
+  x: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() => {
+    if (!viewW) return {};
+    const pos = left - x.value; // card's left edge on screen
+    const inL = -width * 0.15;
+    const inR = viewW - width * 0.85;
+    const range = [-width, inL, inR, viewW];
+    return {
+      opacity: interpolate(pos, range, [0, 1, 1, 0], Extrapolation.CLAMP),
+      transform: [
+        { perspective: 700 },
+        { rotateY: `${interpolate(pos, range, [28, 0, 0, -28], Extrapolation.CLAMP)}deg` },
+        { scale: interpolate(pos, range, [0.86, 1, 1, 0.86], Extrapolation.CLAMP) },
+      ],
+    };
+  });
+  return <Animated.View style={style}>{children}</Animated.View>;
 }

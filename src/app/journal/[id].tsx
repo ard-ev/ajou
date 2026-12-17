@@ -8,6 +8,7 @@ import { useTopInset } from '@/lib/layout';
 
 import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
+import { KeyboardDone } from '@/components/keyboard-done';
 import { IconClose, IconTrash } from '@/components/icons';
 import { IconButton, PillButton, Row, T } from '@/components/ui';
 import { addJournal, deleteJournal, getJournal, updateJournal, type JournalEntry } from '@/db/repo';
@@ -69,11 +70,19 @@ function JournalEditor() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.night }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.night }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Glow color={colors.pink} size={360} opacity={0.25} style={{ top: -150, right: -120 }} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: top + 12,
+          paddingHorizontal: 20,
+          paddingBottom: insets.bottom + 20,
+        }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.close')} onPress={() => router.back()}>
             <IconClose />
@@ -101,14 +110,22 @@ function JournalEditor() {
           value={text}
           onChangeText={setText}
           maxLength={MAX_JOURNAL}
+          inputAccessoryViewID="journal-body"
           placeholder={t('checkin.placeholder')}
           placeholderTextColor="#8E88AA"
           textAlignVertical="top"
           style={styles.input}
           accessibilityLabel={prompt ?? t('journal.new')}
         />
-        <PillButton tone="gradient" label={t('common.save')} onPress={save} disabled={!text.trim()} style={{ marginTop: 16 }} />
+        <PillButton
+          tone="gradient"
+          label={t('common.save')}
+          onPress={save}
+          disabled={!text.trim()}
+          style={{ marginTop: 16 }}
+        />
       </ScrollView>
+      <KeyboardDone id="journal-body" />
     </KeyboardAvoidingView>
   );
 }

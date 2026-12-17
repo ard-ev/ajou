@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Pressable } from '@/components/pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { useTopInset } from '@/lib/layout';
 import { SwipeBack } from '@/components/swipe-back';
 import { Glow } from '@/components/glow';
 import { IconClose } from '@/components/icons';
+import { KeyboardDone } from '@/components/keyboard-done';
 import { Chip, DotScale, IconButton, PillButton, Row, T } from '@/components/ui';
 import { addCheckin, addJournal } from '@/db/repo';
 import { dailyPrompt } from '@/i18n';
@@ -52,6 +53,16 @@ function Checkin() {
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   };
 
+  // The note sits at the bottom: while typing, keep it (and the save button) above the keyboard.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useRef(false);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      if (typing.current) scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
   const save = async () => {
     if (mood == null) return;
     await addCheckin({ mood, feelings, energy, sleep, stress, factors, note: null });
@@ -61,10 +72,14 @@ function Checkin() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.night }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.night }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Glow color={colors.pink} size={380} opacity={0.3} style={{ top: -150, left: -110 }} />
       <ScrollView
+        ref={scrollRef}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         contentContainerStyle={{ paddingTop: top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.close')} onPress={() => router.back()}>
@@ -99,7 +114,13 @@ function Checkin() {
                   style={[
                     styles.moodDot,
                     { backgroundColor: moodColors[i] },
-                    on && { borderWidth: 2, borderColor: colors.text, shadowColor: moodColors[i], shadowOpacity: 1, shadowRadius: 14 },
+                    on && {
+                      borderWidth: 2,
+                      borderColor: colors.text,
+                      shadowColor: moodColors[i],
+                      shadowOpacity: 1,
+                      shadowRadius: 14,
+                    },
                   ]}
                 />
                 <T v="small" style={{ fontSize: 12 }}>
@@ -115,7 +136,12 @@ function Checkin() {
         </T>
         <View style={styles.wrap}>
           {FEELINGS.map((f) => (
-            <Chip key={f} label={t(`feelings.${f}`)} selected={feelings.includes(f)} onPress={() => toggle(feelings, setFeelings, f)} />
+            <Chip
+              key={f}
+              label={t(`feelings.${f}`)}
+              selected={feelings.includes(f)}
+              onPress={() => toggle(feelings, setFeelings, f)}
+            />
           ))}
         </View>
 
@@ -147,7 +173,13 @@ function Checkin() {
         <TextInput
           multiline
           value={text}
-          onChangeText={setText}
+          onChangeText={(v) => {
+            setText(v);
+            scrollRef.current?.scrollToEnd({ animated: false });
+          }}
+          onFocus={() => (typing.current = true)}
+          onBlur={() => (typing.current = false)}
+          inputAccessoryViewID="checkin-note"
           maxLength={MAX_NOTE}
           placeholder={t('checkin.placeholder')}
           placeholderTextColor="#8E88AA"
@@ -164,6 +196,7 @@ function Checkin() {
           onPress={save}
         />
       </ScrollView>
+      <KeyboardDone id="checkin-note" />
     </KeyboardAvoidingView>
   );
 }
@@ -175,6 +208,7 @@ const styles = StyleSheet.create({
   input: {
     marginTop: 10,
     minHeight: 120,
+    maxHeight: 220,
     borderRadius: 20,
     padding: 14,
     backgroundColor: colors.glass,

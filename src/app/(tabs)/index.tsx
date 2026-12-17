@@ -7,7 +7,7 @@ import { Pressable } from '@/components/pressable';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { num } from '@/lib/format';
-import { usePlayer } from '@/audio/player';
+import { usePlayerLite } from '@/audio/player';
 import { getProgram, PROGRAMS, todaysProgram } from '@/audio/programs';
 import { DriftGlow } from '@/components/glow';
 import { HScroll } from '@/components/h-scroll';
@@ -57,7 +57,7 @@ export default function Home() {
   const { t, i18n } = useTranslation();
   const layout = useLayout();
   const { prefs } = useSettings();
-  const player = usePlayer();
+  const player = usePlayerLite();
   const streak = useQuery(currentStreak, [], 0);
   const [picked, setPicked] = useState<number | null>(null);
   const today = todaysProgram();

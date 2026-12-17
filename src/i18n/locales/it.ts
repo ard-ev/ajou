@@ -263,6 +263,7 @@ const it: Strings = {
     notifOn_other: '{{count}} promemoria attivi',
   },
   widgets: {
+    vibeSaved: 'Vibe salvato · tocca per cambiare',
     streak: 'giorni di fila',
     week: 'La tua settimana',
     minutes: 'min questa settimana',

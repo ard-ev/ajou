@@ -261,6 +261,7 @@ const en = {
     notifOn_other: '{{count}} reminders on',
   },
   widgets: {
+    vibeSaved: 'Vibe saved · tap to change',
     streak: 'days in a row',
     week: 'Your week',
     minutes: 'min this week',

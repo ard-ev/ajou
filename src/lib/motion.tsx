@@ -1,12 +1,21 @@
-import { Accelerometer } from 'expo-sensors';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { Platform, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Pressable } from '@/components/pressable';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  SensorType,
+  useAnimatedReaction,
+  useAnimatedSensor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 /**
  * Device tilt as two shared values in -1..1.
- * Phone: accelerometer, relative to a slowly re-centring baseline (so any holding angle is "flat").
+ * Phone: gravity sensor read on the UI thread (no JS work per frame), relative to a slowly re-centring
+ * baseline, so any holding angle counts as "flat".
  * Web preview: mouse position over the window, so the 3D effect can be tried in the browser.
  */
 type Tilt = { x: SharedValue<number>; y: SharedValue<number> };
@@ -31,21 +40,35 @@ export function TiltProvider({ children }: { children: ReactNode }) {
       window.addEventListener('pointermove', onMove);
       return () => window.removeEventListener('pointermove', onMove);
     }
-    const base = { x: 0, y: 0, ready: false };
-    Accelerometer.setUpdateInterval(60);
-    const sub = Accelerometer.addListener((a) => {
-      if (!base.ready) Object.assign(base, { x: a.x, y: a.y, ready: true });
-      // drift the baseline towards the current pose so the effect re-centres within a few seconds
-      base.x += (a.x - base.x) * 0.02;
-      base.y += (a.y - base.y) * 0.02;
-      const sign = Platform.OS === 'android' ? -1 : 1;
-      x.value = withSpring(clamp(sign * (a.x - base.x) * 3.5), SPRING);
-      y.value = withSpring(clamp(-sign * (a.y - base.y) * 3.5), SPRING);
-    });
-    return () => sub.remove();
   }, [reduce, x, y]);
 
-  return <TiltContext.Provider value={{ x, y }}>{children}</TiltContext.Provider>;
+  return (
+    <TiltContext.Provider value={{ x, y }}>
+      {Platform.OS !== 'web' && !reduce ? <SensorTilt x={x} y={y} /> : null}
+      {children}
+    </TiltContext.Provider>
+  );
+}
+
+/** Feeds the tilt from the gravity sensor, entirely in worklets. */
+function SensorTilt({ x, y }: Tilt) {
+  const sensor = useAnimatedSensor(SensorType.GRAVITY, { interval: 33 });
+  const base = useSharedValue({ x: 0, y: 0, ready: false });
+  const sign = Platform.OS === 'android' ? -1 : 1;
+  useAnimatedReaction(
+    () => sensor.sensor.value,
+    (g) => {
+      const ax = g.x / 9.81;
+      const ay = g.y / 9.81;
+      const b = base.get().ready ? base.get() : { x: ax, y: ay, ready: true };
+      // drift the baseline towards the current pose so the effect re-centres within a few seconds
+      const nb = { x: b.x + (ax - b.x) * 0.02, y: b.y + (ay - b.y) * 0.02, ready: true };
+      base.set(nb);
+      x.set(withSpring(Math.max(-1, Math.min(1, sign * (ax - nb.x) * 3.5)), SPRING));
+      y.set(withSpring(Math.max(-1, Math.min(1, -sign * (ay - nb.y) * 3.5)), SPRING));
+    },
+  );
+  return null;
 }
 
 function useTilt(): Tilt {
@@ -55,7 +78,15 @@ function useTilt(): Tilt {
 }
 
 /** A card that leans towards the tilt in 3D. `max` is the rotation in degrees. */
-export function TiltView({ children, style, max = 7 }: { children: ReactNode; style?: StyleProp<ViewStyle>; max?: number }) {
+export function TiltView({
+  children,
+  style,
+  max = 7,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  max?: number;
+}) {
   const { x, y } = useTilt();
   const anim = useAnimatedStyle(() => ({
     transform: [{ perspective: 900 }, { rotateX: `${-y.value * max}deg` }, { rotateY: `${x.value * max}deg` }],
@@ -64,9 +95,19 @@ export function TiltView({ children, style, max = 7 }: { children: ReactNode; st
 }
 
 /** Moves its content against the tilt: deeper layers (`depth` in px) move more. */
-export function Parallax({ children, depth = 12, style }: { children: ReactNode; depth?: number; style?: StyleProp<ViewStyle> }) {
+export function Parallax({
+  children,
+  depth = 12,
+  style,
+}: {
+  children: ReactNode;
+  depth?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   const { x, y } = useTilt();
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateX: -x.value * depth }, { translateY: -y.value * depth }] }));
+  const anim = useAnimatedStyle(() => ({
+    transform: [{ translateX: -x.value * depth }, { translateY: -y.value * depth }],
+  }));
   return (
     <Animated.View pointerEvents="box-none" style={[style, anim]}>
       {children}
@@ -92,17 +133,35 @@ export function Squish({
   ...rest
 }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number; children?: ReactNode }) {
   const s = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  // the surface dips towards where the finger lands, like pressing into a soft pane
+  const rx = useSharedValue(0);
+  const ry = useSharedValue(0);
+  const size = useSharedValue({ w: 1, h: 1 });
+  const anim = useAnimatedStyle(() => ({
+    transform: [{ perspective: 600 }, { scale: s.value }, { rotateX: `${rx.value}deg` }, { rotateY: `${ry.value}deg` }],
+  }));
   return (
     <AnimatedPressable
       accessibilityRole="button"
       {...rest}
+      onLayout={(e) => {
+        size.set({ w: Math.max(1, e.nativeEvent.layout.width), h: Math.max(1, e.nativeEvent.layout.height) });
+        rest.onLayout?.(e);
+      }}
       onPressIn={(e) => {
+        const { locationX, locationY } = e.nativeEvent;
+        const { w, h } = size.get();
+        // wide buttons tilt less sideways, so a long pill doesn't swing like a door
+        const maxY = Math.min(10, (60 / w) * 10);
+        rx.set(withSpring(clamp((0.5 - locationY / h) * 2) * -8, { damping: 15, stiffness: 400 }));
+        ry.set(withSpring(clamp((locationX / w - 0.5) * 2) * maxY, { damping: 15, stiffness: 400 }));
         s.set(withSpring(scaleTo, { damping: 15, stiffness: 400 }));
         rest.onPressIn?.(e);
       }}
       onPressOut={(e) => {
         s.set(withSpring(1, { damping: 10, stiffness: 260 }));
+        rx.set(withSpring(0, { damping: 12, stiffness: 220 }));
+        ry.set(withSpring(0, { damping: 12, stiffness: 220 }));
         rest.onPressOut?.(e);
       }}
       style={[style, anim]}>

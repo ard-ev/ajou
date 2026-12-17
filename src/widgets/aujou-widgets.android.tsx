@@ -26,7 +26,13 @@ export const StreakWidget = createWidget<WidgetData>(
     return (
       <Column
         verticalArrangement="spaceBetween"
-        modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(14), openURL(`aujou://play/${p.todayId}`)]}>
+        modifiers={[
+          fillMaxSize(),
+          cornerRadius(24),
+          background(p.bg && p.bg[1] ? p.bg[1] : '#141022'),
+          paddingAll(14),
+          openURL(`aujou://play/${p.todayId}`),
+        ]}>
         <Column>
           <Text color="#FFD3BF" style={{ fontSize: 15, fontWeight: '700' }}>{`🔥 ${p.streak}`}</Text>
           <Text color="#A9A3C4" style={{ fontSize: 11 }}>
@@ -57,7 +63,14 @@ export const VibeWidget = createWidget<WidgetData>(
     'widget';
     const MOOD = ['#3A3550', '#5B4A8A', '#8B5CF6', '#C084FC', '#F472B6'];
     return (
-      <Column verticalArrangement="spaceBetween" modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(14)]}>
+      <Column
+        verticalArrangement="spaceBetween"
+        modifiers={[
+          fillMaxSize(),
+          cornerRadius(24),
+          background(p.bg && p.bg[1] ? p.bg[1] : '#141022'),
+          paddingAll(14),
+        ]}>
         <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
           <Text color="#F4F2FF" style={{ fontSize: 15, fontWeight: '600' }}>
             {p.vibeTitle}
@@ -69,7 +82,13 @@ export const VibeWidget = createWidget<WidgetData>(
             <Box
               key={m}
               contentAlignment="center"
-              modifiers={[weight(1), height(34), cornerRadius(17), background(MOOD[i]), openURL(`aujou://checkin?mood=${i + 1}`)]}>
+              modifiers={[
+                weight(1),
+                height(34),
+                cornerRadius(17),
+                background(MOOD[i]),
+                openURL(`aujou://checkin?mood=${i + 1}`),
+              ]}>
               <Text color="#F4F2FF" maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>
                 {m}
               </Text>
@@ -111,16 +130,29 @@ export const WeekWidget = createWidget<WidgetData>(
     return (
       <Column
         verticalArrangement="spaceBetween"
-        modifiers={[fillMaxSize(), cornerRadius(24), background(p.bg && p.bg[1] ? p.bg[1] : '#141022'), paddingAll(16), openURL('aujou://insights')]}>
+        modifiers={[
+          fillMaxSize(),
+          cornerRadius(24),
+          background(p.bg && p.bg[1] ? p.bg[1] : '#141022'),
+          paddingAll(16),
+          openURL('aujou://insights'),
+        ]}>
         <Row horizontalArrangement="spaceBetween" modifiers={[fillMaxWidth()]}>
           <Text color="#F4F2FF" style={{ fontSize: 22, fontFamily: 'serif' }}>
             {p.weekTitle}
           </Text>
           <Text color="#FFD3BF" style={{ fontSize: 13, fontWeight: '600' }}>{`🔥 ${p.streak}`}</Text>
         </Row>
-        <Row verticalAlignment="bottom" horizontalArrangement={{ spacedBy: 10 }} modifiers={[fillMaxWidth(), height(150)]}>
+        <Row
+          verticalAlignment="bottom"
+          horizontalArrangement={{ spacedBy: 10 }}
+          modifiers={[fillMaxWidth(), height(150)]}>
           {p.weekMoods.map((m, i) => (
-            <Column key={`${i}`} horizontalAlignment="center" verticalArrangement="bottom" modifiers={[weight(1), fillMaxHeight()]}>
+            <Column
+              key={`${i}`}
+              horizontalAlignment="center"
+              verticalArrangement="bottom"
+              modifiers={[weight(1), fillMaxHeight()]}>
               <Spacer modifiers={[weight(1)]} />
               <Box
                 modifiers={[
@@ -141,7 +173,10 @@ export const WeekWidget = createWidget<WidgetData>(
           <Text color="#A9A3C4" style={{ fontSize: 13 }} modifiers={[weight(1)]}>
             {p.minutesLabel}
           </Text>
-          <Text color={p.todayColor} maxLines={1} style={{ fontSize: 12, fontWeight: '600' }}>{`▶ ${p.todayName}`}</Text>
+          <Text
+            color={p.todayColor}
+            maxLines={1}
+            style={{ fontSize: 12, fontWeight: '600' }}>{`▶ ${p.todayName}`}</Text>
         </Row>
       </Column>
     );
@@ -150,3 +185,11 @@ export const WeekWidget = createWidget<WidgetData>(
 );
 
 export const WIDGETS = [StreakWidget, VibeWidget, WeekWidget];
+
+/** Android widgets open the app for a mood instead of saving it in place. */
+export async function readWidgetMoods(): Promise<{ mood: number; at: number }[]> {
+  return [];
+}
+export function onWidgetPress(_cb: () => void): () => void {
+  return () => {};
+}

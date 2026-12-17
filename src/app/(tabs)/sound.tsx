@@ -8,7 +8,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedSty
 
 import { Grid, useLayout } from '@/lib/layout';
 import { num, num1 } from '@/lib/format';
-import { usePlayer } from '@/audio/player';
+import { usePlayerLite } from '@/audio/player';
 import {
   BACKGROUNDS,
   BANDS,
@@ -51,7 +51,7 @@ function parseMix(raw: string): MixConfig | null {
 export default function Sound() {
   const { t, i18n } = useTranslation();
   const { columns } = useLayout();
-  const player = usePlayer();
+  const player = usePlayerLite();
   const [cat, setCat] = useState<Category>('all');
   const [band, setBand] = useState<BandId>('theta');
   const [beat, setBeat] = useState(6);

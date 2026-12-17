@@ -263,6 +263,7 @@ const es: Strings = {
     notifOn_other: '{{count}} recordatorios activos',
   },
   widgets: {
+    vibeSaved: 'Vibe guardado · toca para cambiar',
     streak: 'días seguidos',
     week: 'Tu semana',
     minutes: 'min esta semana',

@@ -99,9 +99,9 @@ export async function listJournal(search = ''): Promise<JournalEntry[]> {
 
 type CheckinRaw = Omit<Checkin, 'feelings' | 'factors'> & { feelings: string; factors: string };
 
-export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>) {
+export async function addCheckin(c: Omit<Checkin, 'id' | 'created_at' | 'day'>, at?: Date) {
   const db = await getDb();
-  const now = new Date();
+  const now = at ?? new Date();
   await db.runAsync(
     'INSERT INTO checkins (created_at, day, mood, feelings, energy, sleep, stress, factors, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     now.toISOString(),
