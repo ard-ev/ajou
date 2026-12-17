@@ -159,6 +159,7 @@ const fr: Strings = {
     stop: 'Terminer la séance',
     timer: 'Minuteur',
     breathe: 'Guide de respiration',
+    haptics: 'Pulsation haptique',
     inhale: 'Inspire',
     hold: 'Bloque',
     exhale: 'Expire',

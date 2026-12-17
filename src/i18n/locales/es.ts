@@ -159,6 +159,7 @@ const es: Strings = {
     stop: 'Terminar sesión',
     timer: 'Temporizador',
     breathe: 'Guía de respiración',
+    haptics: 'Pulso háptico',
     inhale: 'Inhala',
     hold: 'Mantén',
     exhale: 'Exhala',

@@ -3,7 +3,14 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLayout, useTopInset } from '@/lib/layout';
@@ -12,9 +19,20 @@ import { usePlayer, type ModeChoice } from '@/audio/player';
 import { bandFor } from '@/audio/programs';
 import { SwipeBack } from '@/components/swipe-back';
 import { Glow, OrbFill } from '@/components/glow';
-import { IconBack, IconBreath, IconHeadphones, IconPause, IconPlay, IconSpeaker, IconStop } from '@/components/icons';
+import {
+  IconBack,
+  IconBreath,
+  IconHaptic,
+  IconHeadphones,
+  IconPause,
+  IconPlay,
+  IconSpeaker,
+  IconStop,
+} from '@/components/icons';
 import { Glass, IconButton, PillButton, Row, Segmented, T } from '@/components/ui';
 import { formatClock } from '@/lib/date';
+import { pulse, setHapticsEnabled, tap } from '@/lib/haptics';
+import { useSettings } from '@/lib/settings';
 import { Parallax, TiltView } from '@/lib/motion';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -38,6 +56,16 @@ function Session() {
   const top = useTopInset();
   const p = usePlayer();
   const [breathing, setBreathing] = useState(false);
+  const { prefs, update } = useSettings();
+  const toggleHaptics = () => {
+    const on = !prefs.haptics;
+    update({ haptics: on });
+    // confirm "on" with a knock right away (the setting itself syncs a moment later)
+    if (on) {
+      setHapticsEnabled(true);
+      tap();
+    }
+  };
   const layout = useLayout();
   // unfolded foldable / tablet in landscape: orb on the left, controls on the right
   const twoPane = layout.wide && layout.landscape;
@@ -67,24 +95,47 @@ function Session() {
       {/* scrolls when the screen is too short for orb + controls (foldables, landscape, small phones) */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: top + 8, paddingBottom: insets.bottom + 16 }}>
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 20,
+          paddingTop: top + 8,
+          paddingBottom: insets.bottom + 16,
+        }}
+      >
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton accessibilityLabel={t('common.back')} onPress={() => router.back()}>
             <IconBack />
           </IconButton>
           <T v="small">{t('player.nowTuning')}</T>
-          <View style={{ width: 44 }} />
+          <IconButton
+            accessibilityLabel={t('player.haptics')}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: prefs.haptics }}
+            onPress={toggleHaptics}
+            style={prefs.haptics ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}
+          >
+            <IconHaptic off={!prefs.haptics} color={prefs.haptics ? colors.text : colors.textMuted} />
+          </IconButton>
         </Row>
 
         <View style={twoPane ? styles.panes : styles.single}>
           <View style={twoPane ? styles.paneLeft : undefined}>
             <View style={orbScale < 1 ? { height: 296 * orbScale, justifyContent: 'center' } : undefined}>
               <View style={orbScale < 1 ? { transform: [{ scale: orbScale }] } : undefined}>
-                <PulsingOrb beat={p.beat} band={t(`bands.${band}.name`)} playing={p.playing} tint={p.program.color} breathing={breathing} />
+                <PulsingOrb
+                  beat={p.beat}
+                  band={t(`bands.${band}.name`)}
+                  playing={p.playing}
+                  tint={p.program.color}
+                  breathing={breathing}
+                  haptics={prefs.haptics}
+                />
               </View>
             </View>
             <View style={{ alignItems: 'center' }}>
-              <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 38 }}>{t(`programs.${p.program.id}.name`)}</T>
+              <T style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40 }}>
+                {t(`programs.${p.program.id}.name`)}
+              </T>
               <T v="small" style={{ marginTop: 6, textAlign: 'center' }}>
                 {p.mode === 'binaural'
                   ? `${t('player.left')} ${num1(left, i18n.language)} Hz · ${t('player.right')} ${num1(right, i18n.language)} Hz`
@@ -145,14 +196,16 @@ function Session() {
                 size={52}
                 accessibilityLabel={t('player.breathe')}
                 onPress={() => setBreathing((b) => !b)}
-                style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}>
+                style={breathing ? { borderColor: colors.violet, backgroundColor: 'rgba(139,92,246,0.25)' } : undefined}
+              >
                 <IconBreath />
               </IconButton>
               <IconButton
                 size={84}
                 accessibilityLabel={p.playing ? t('player.pause') : t('player.play')}
                 onPress={p.togglePause}
-                style={styles.mainBtn}>
+                style={styles.mainBtn}
+              >
                 {p.playing ? <IconPause /> : <IconPlay size={26} color={colors.ink} />}
               </IconButton>
               <IconButton size={52} accessibilityLabel={t('player.stop')} onPress={() => p.stop()}>
@@ -166,7 +219,17 @@ function Session() {
   );
 }
 
-function MixSlider({ label, value, color, onChange }: { label: string; value: number; color: string; onChange: (v: number) => void }) {
+function MixSlider({
+  label,
+  value,
+  color,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  onChange: (v: number) => void;
+}) {
   return (
     <Row gap={10}>
       <T v="small" style={{ width: 84 }} numberOfLines={1}>
@@ -201,7 +264,12 @@ function Progress({ elapsed, total, color }: { elapsed: number; total: number; c
       {bars.map((h, i) => (
         <View
           key={i}
-          style={{ width: 4, height: h, borderRadius: 2, backgroundColor: i / bars.length < frac ? color : 'rgba(255,255,255,0.18)' }}
+          style={{
+            width: 4,
+            height: h,
+            borderRadius: 2,
+            backgroundColor: i / bars.length < frac ? color : 'rgba(255,255,255,0.18)',
+          }}
         />
       ))}
     </View>
@@ -214,12 +282,14 @@ function PulsingOrb({
   playing,
   tint,
   breathing,
+  haptics,
 }: {
   beat: number;
   band: string;
   playing: boolean;
   tint: string;
   breathing: boolean;
+  haptics: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const reduce = useReducedMotion();
@@ -243,6 +313,18 @@ function PulsingOrb({
     scale.value = 0.96;
     scale.value = withRepeat(withTiming(1.04, { duration: 2500, easing: Easing.inOut(Easing.sin) }), -1, true);
   }, [reduce, playing, breathing, phase, scale]);
+
+  // felt rhythm while the sound plays: a soft knock each time the orb swells, or one per breathing phase
+  useEffect(() => {
+    if (!haptics || !playing) return;
+    if (breathing) {
+      pulse(BREATH[phase].key === 'inhale' ? 'medium' : BREATH[phase].key === 'hold' ? 'soft' : 'light');
+      return;
+    }
+    pulse('soft');
+    const id = setInterval(() => pulse('soft'), 5000);
+    return () => clearInterval(id);
+  }, [haptics, playing, breathing, phase]);
 
   const orbStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -289,7 +371,8 @@ function Done({ seconds, tint, onClose }: { seconds: number | null; tint: string
       style={[
         styles.root,
         { paddingHorizontal: 20, paddingTop: top + 60, paddingBottom: insets.bottom + 24, alignItems: 'center' },
-      ]}>
+      ]}
+    >
       <Glow color={tint} size={420} opacity={0.45} style={{ top: 40 }} />
       <View style={{ width: 160, height: 160, marginTop: 40 }}>
         <OrbFill size={160} tint={tint} />
@@ -317,11 +400,26 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.night },
   fill: { flex: 1 },
   single: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  panes: { flex: 1, flexDirection: 'row', gap: 40, width: '100%', maxWidth: 1080, alignSelf: 'center', alignItems: 'center' },
+  panes: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 40,
+    width: '100%',
+    maxWidth: 1080,
+    alignSelf: 'center',
+    alignItems: 'center',
+  },
   paneLeft: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   paneRight: { flex: 1, maxWidth: 480, alignSelf: 'stretch', justifyContent: 'center' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  orbWrap: { marginTop: 16, alignSelf: 'center', width: 280, height: 280, alignItems: 'center', justifyContent: 'center' },
+  orbWrap: {
+    marginTop: 16,
+    alignSelf: 'center',
+    width: 280,
+    height: 280,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(196,181,253,0.25)' },
   orb: {
     width: 190,

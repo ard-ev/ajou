@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -11,6 +10,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Pressable } from './pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from 'expo-router';
 
@@ -31,8 +31,8 @@ import { PullRefreshScroll } from './pull-refresh';
 type Variant = 'display' | 'displayItalic' | 'title' | 'body' | 'label' | 'small' | 'eyebrow' | 'number';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 42, color: colors.text, letterSpacing: -0.5 },
-  displayItalic: { fontFamily: fonts.displayItalic, fontSize: 40, lineHeight: 42, color: colors.violetSoft },
+  display: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: colors.text, letterSpacing: -0.5 },
+  displayItalic: { fontFamily: fonts.displayItalic, fontSize: 40, lineHeight: 46, color: colors.violetSoft },
   title: { fontFamily: fonts.semibold, fontSize: 17, color: colors.text },
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
   label: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
@@ -156,7 +156,7 @@ export function PageHero({
       <DriftGlow color={second} size={240} opacity={0.3} range={50} duration={10500} style={{ right: -50, bottom: -150 }} />
       <View style={[styles.heroInner, !aside && { minHeight: 120 }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T v="display" style={{ fontSize: big, lineHeight: big + 2 }}>
+          <T v="display" style={{ fontSize: big, lineHeight: Math.round(big * 1.14) }}>
             {title}
           </T>
           {subtitle ? (
@@ -354,7 +354,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 28 },
   heroInner: { flexDirection: 'row', alignItems: 'flex-end', gap: 28, padding: 28 },
   heroAside: { flex: 1, maxWidth: 440 },
-  displayNarrow: { fontSize: 34, lineHeight: 37 },
+  displayNarrow: { fontSize: 34, lineHeight: 40 },
   numberNarrow: { fontSize: 24 },
   screen: { flex: 1, backgroundColor: colors.night },
   glass: { borderRadius: radius.md, padding: 16 },

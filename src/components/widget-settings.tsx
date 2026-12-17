@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from './pressable';
 
 import { PROGRAMS } from '@/audio/programs';
 import { Chip, T } from '@/components/ui';
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   streak: { fontFamily: fonts.semibold, fontSize: 13 },
   muted: { fontFamily: fonts.regular, fontSize: 11, color: '#A9A3C4' },
   eyebrow: { fontFamily: fonts.medium, fontSize: 10, letterSpacing: 0.5, color: '#C9C3E6' },
-  name: { fontFamily: fonts.display, fontSize: 17, color: '#F4F2FF', lineHeight: 19 },
+  name: { fontFamily: fonts.display, fontSize: 17, color: '#F4F2FF', lineHeight: 20 },
   meta: { fontFamily: fonts.semibold, fontSize: 11 },
   title: { fontFamily: fonts.semibold, fontSize: 15, color: '#F4F2FF' },
   mood: { flex: 1, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },

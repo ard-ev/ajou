@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Pressable } from './pressable';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { IconButton, T } from '@/components/ui';

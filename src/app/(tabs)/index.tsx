@@ -2,7 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '@/components/pressable';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { num } from '@/lib/format';
@@ -128,7 +129,7 @@ export default function Home() {
                     <T v="eyebrow">{t('home.todays')}</T>
                     <T
                       style={[
-                        { fontFamily: fonts.display, fontSize: 34, lineHeight: 36, marginTop: 6 },
+                        { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, marginTop: 6 },
                         layout.wide && styles.heroTitleWide,
                       ]}>
                       {t(`programs.${today.id}.name`)}
@@ -201,7 +202,7 @@ export default function Home() {
             <Glass style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <View style={{ flex: 1 }}>
                 <T v="eyebrow">{t('home.prompt')}</T>
-                <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 24, marginTop: 4 }}>{prompt}</T>
+                <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 25, marginTop: 4 }}>{prompt}</T>
               </View>
               <Pressable
                 accessibilityRole="button"

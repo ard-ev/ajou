@@ -157,6 +157,7 @@ const en = {
     stop: 'End session',
     timer: 'Timer',
     breathe: 'Breathing guide',
+    haptics: 'Haptic pulse',
     inhale: 'Breathe in',
     hold: 'Hold',
     exhale: 'Breathe out',

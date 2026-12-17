@@ -1,6 +1,7 @@
 import { Accelerometer } from 'expo-sensors';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from '@/components/pressable';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 /**

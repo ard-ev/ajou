@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { BeatMode, Mix } from '@/audio/engine';
 import { getSetting, setSetting } from '@/db/repo';
 import i18n, { resolveLanguage, type LanguageSetting } from '@/i18n';
+import { setHapticsEnabled } from '@/lib/haptics';
 import { DEFAULT_WIDGET_PREFS, type WidgetPrefs } from '@/widgets/types';
 
 export type NotificationPrefs = {
@@ -114,6 +115,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, []);
+
+  // every button's haptic knock follows the Haptics switch
+  useEffect(() => {
+    setHapticsEnabled(prefs.haptics);
+  }, [prefs.haptics]);
 
   // "System": follow the phone's language, also when it is changed while the app is in the background.
   useEffect(() => {

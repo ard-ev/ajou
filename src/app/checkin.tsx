@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable } from '@/components/pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTopInset } from '@/lib/layout';
@@ -142,7 +143,7 @@ function Checkin() {
         <T v="eyebrow" style={{ marginTop: 20, letterSpacing: 1 }}>
           {t('checkin.journalLabel')}
         </T>
-        <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 24, marginTop: 6 }}>{prompt}</T>
+        <T style={{ fontFamily: fonts.display, fontSize: 21, lineHeight: 25, marginTop: 6 }}>{prompt}</T>
         <TextInput
           multiline
           value={text}

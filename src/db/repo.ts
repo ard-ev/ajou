@@ -125,6 +125,12 @@ export async function listCheckins(sinceDay?: string): Promise<Checkin[]> {
   return rows.map((r) => ({ ...r, feelings: JSON.parse(r.feelings), factors: JSON.parse(r.factors) }));
 }
 
+export async function deleteCheckin(id: number) {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM checkins WHERE id = ?', id);
+  changed();
+}
+
 // ---- sessions --------------------------------------------------------------
 
 export async function addSession(s: { program_id: string; seconds: number; mode: string; startedAt: Date }) {

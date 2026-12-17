@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { Pressable } from './pressable';
 
 import { colors, radius } from '@/theme/tokens';
 
@@ -18,7 +19,7 @@ export function SwipeRow({
   deleteLabel,
 }: {
   children: ReactNode;
-  onPress: () => void;
+  onPress?: () => void;
   onDelete: () => void;
   deleteLabel: string;
 }) {
@@ -81,7 +82,7 @@ export function SwipeRow({
           onPress={() => {
             if (drag.moved) return;
             if (open) snap(0);
-            else onPress();
+            else onPress?.();
           }}>
           {children}
         </Pressable>

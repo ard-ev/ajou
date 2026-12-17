@@ -1,6 +1,7 @@
 import { Tabs, type BottomTabBarProps } from 'expo-router/tabs';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '@/components/pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconChart, IconHome, IconJournal, IconUser, IconWave } from '@/components/icons';

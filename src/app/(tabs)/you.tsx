@@ -2,7 +2,8 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Switch, View } from 'react-native';
+import { Pressable } from '@/components/pressable';
 
 import type { BeatMode } from '@/audio/engine';
 import { DateTimePicker } from '@/components/date-time-picker';
@@ -16,6 +17,7 @@ import { useSettings, type NotificationPrefs } from '@/lib/settings';
 import { ensurePermission, monthlyDates } from '@/notifications/schedule';
 import { formatClock, uses24h } from '@/lib/clock';
 import { dayKey } from '@/lib/date';
+import { tap } from '@/lib/haptics';
 import { colors } from '@/theme/tokens';
 
 export default function You() {
@@ -271,7 +273,10 @@ function Toggle({
       </View>
       <Switch
         value={value}
-        onValueChange={onChange}
+        onValueChange={(v) => {
+          tap();
+          onChange(v);
+        }}
         trackColor={{
           false: 'rgba(255,255,255,0.15)',
           true: colors.violetDeep,

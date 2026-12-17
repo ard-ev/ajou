@@ -9,7 +9,14 @@ export const IconHome = ({ size = 22, color = '#A9A3C4' }: P) => (
 );
 export const IconWave = ({ size = 22, color = '#A9A3C4' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path d="M3 12h3l2-6 4 12 3-9 2 3h4" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M3 12h3l2-6 4 12 3-9 2 3h4"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 export const IconJournal = ({ size = 22, color = '#A9A3C4' }: P) => (
@@ -81,6 +88,22 @@ export const IconBreath = ({ size = 20, color = '#F4F2FF' }: P) => (
     <Circle cx="12" cy="12" r="8" fill="none" stroke={color} strokeWidth={1.8} strokeDasharray="3 3" />
   </Svg>
 );
+/** Phone with vibration marks: haptic feedback. Crossed out when off. */
+export const IconHaptic = ({ size = 20, color = '#F4F2FF', off = false }: P & { off?: boolean }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path
+      d="M9 4h6a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+    />
+    {off ? (
+      <Path d="M4 4l16 16" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ) : (
+      <Path d="M4.5 9v6M2 10.5v3M19.5 9v6M22 10.5v3" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    )}
+  </Svg>
+);
 export const IconHeart = ({ size = 18, color = '#F4F2FF', filled = false }: P & { filled?: boolean }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path
@@ -101,7 +124,13 @@ export const IconHeadphones = ({ size = 16, color = '#C9C3E6' }: P) => (
 export const IconSpeaker = ({ size = 16, color = '#C9C3E6' }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M4 9h4l5-4v14l-5-4H4z" fill={color} />
-    <Path d="M16 8c1.5 1.2 1.5 6.8 0 8M19 6c3 2.5 3 9.5 0 12" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    <Path
+      d="M16 8c1.5 1.2 1.5 6.8 0 8M19 6c3 2.5 3 9.5 0 12"
+      fill="none"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+    />
   </Svg>
 );
 export const IconSearch = ({ size = 18, color = '#A9A3C4' }: P) => (
@@ -126,6 +155,13 @@ export const IconTrash = ({ size = 18, color = '#F4F2FF' }: P) => (
 /** The Aujou mark: orb + wave turning into a pen stroke. */
 export const Logo = ({ size = 28 }: { size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 28 28">
-    <Path d="M2 14h4l3-8 4 16 4-12 3 4h6" fill="none" stroke="#A78BFA" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M2 14h4l3-8 4 16 4-12 3 4h6"
+      fill="none"
+      stroke="#A78BFA"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );

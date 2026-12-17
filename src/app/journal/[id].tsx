@@ -92,7 +92,7 @@ function JournalEditor() {
             <T v="eyebrow" style={{ marginTop: 20, letterSpacing: 1 }}>
               {t('journal.prompt')}
             </T>
-            <T style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 31, marginTop: 6 }}>{prompt}</T>
+            <T style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 33, marginTop: 6 }}>{prompt}</T>
           </>
         ) : null}
         <TextInput

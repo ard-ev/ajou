@@ -159,6 +159,7 @@ const de: Strings = {
     stop: 'Session beenden',
     timer: 'Timer',
     breathe: 'Atem-Begleitung',
+    haptics: 'Haptischer Puls',
     inhale: 'Einatmen',
     hold: 'Halten',
     exhale: 'Ausatmen',
@@ -268,7 +269,7 @@ const de: Strings = {
   },
   headlines: [
     ['Kopf voll?', 'Lass uns runterfahren.'],
-    ['Neuer Tag,', 'gleiche du. Besser gestimmt.'],
+    ['Neuer Tag,', 'du bleibst du. Nur besser gestimmt.'],
     ['100 Tabs im Kopf?', 'Schließ ein paar.'],
     ['Einatmen.', 'Weniger zerdenken.'],
     ['Akku leer?', 'Hier aufladen.'],

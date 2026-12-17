@@ -29,7 +29,7 @@ export default function Safety() {
       <View style={{ width: 96, height: 96 }}>
         <OrbFill size={96} />
       </View>
-      <T style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 44, marginTop: 28 }}>{t('safety.title')}</T>
+      <T style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 46, marginTop: 28 }}>{t('safety.title')}</T>
       <T v="body" style={{ marginTop: 16, color: colors.textSoft, fontSize: 16, lineHeight: 24 }}>
         {t('safety.body')}
       </T>
