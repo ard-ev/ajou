@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Animated, Easing, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { onTabReselect } from '@/lib/tab-reselect';
 import { colors } from '@/theme/tokens';
 
 const THRESHOLD = 90; // a long pull, so a normal scroll never reloads by accident
@@ -14,12 +15,24 @@ export function PullRefreshScroll({
   children,
   onRefresh,
   topOffset = 0,
+  reloadOnTabReselect = false,
 }: {
   children: ReactNode;
   onRefresh: () => Promise<void> | void;
   topOffset?: number;
+  /** Only the page that is on screen should react when its tab is tapped again. */
+  reloadOnTabReselect?: boolean;
 }) {
   const [refreshing, setRefreshing] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const runRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!reloadOnTabReselect) return;
+    return onTabReselect(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      runRef.current();
+    });
+  }, [reloadOnTabReselect]);
   const run = async () => {
     setRefreshing(true);
     const started = Date.now();
@@ -30,10 +43,14 @@ export function PullRefreshScroll({
       setTimeout(() => setRefreshing(false), Math.max(0, 550 - (Date.now() - started)));
     }
   };
+  useEffect(() => {
+    runRef.current = run;
+  });
 
   if (Platform.OS !== 'web') {
     return (
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -51,7 +68,7 @@ export function PullRefreshScroll({
     );
   }
   return (
-    <WebPull refreshing={refreshing} onRefresh={run} topOffset={topOffset}>
+    <WebPull refreshing={refreshing} onRefresh={run} topOffset={topOffset} scrollRef={scrollRef}>
       {children}
     </WebPull>
   );
@@ -62,11 +79,13 @@ function WebPull({
   refreshing,
   onRefresh,
   topOffset,
+  scrollRef,
 }: {
   children: ReactNode;
   refreshing: boolean;
   onRefresh: () => void;
   topOffset: number;
+  scrollRef: RefObject<ComponentRef<typeof ScrollView> | null>;
 }) {
   // plain mutable box, changed only through its own methods (scroll offset and the latest callback)
   const [box] = useState(() => {
@@ -163,6 +182,7 @@ function WebPull({
       </Animated.View>
       <Animated.View style={[styles.fill, { transform: [{ translateY: refreshing ? 0 : Animated.multiply(state.pull, 0.5) }] }]}>
         <ScrollView
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={16}

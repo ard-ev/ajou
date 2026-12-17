@@ -8,6 +8,7 @@ import { LiquidSurface } from '@/components/liquid';
 import { MiniPlayer } from '@/components/mini-player';
 import { T } from '@/components/ui';
 import { useLayout } from '@/lib/layout';
+import { emitTabReselect } from '@/lib/tab-reselect';
 import { colors } from '@/theme/tokens';
 
 const ICONS = { index: IconHome, sound: IconWave, journal: IconJournal, insights: IconChart, you: IconUser } as const;
@@ -52,9 +53,7 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
                   key={route.key}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: focused }}
-                  onPress={() => {
-                    if (!focused) navigateToTab(route.key);
-                  }}
+                  onPress={() => (focused ? emitTabReselect() : navigateToTab(route.key))}
                   style={styles.railItem}>
                   <Icon color={focused ? colors.violet : colors.textMuted} />
                   <T v="small" numberOfLines={1} style={{ fontSize: 10, color: focused ? colors.text : colors.textMuted, marginTop: 3 }}>
@@ -83,9 +82,8 @@ function FloatingTabBar({ state, navigateToTab }: BottomTabBarProps) {
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              onPress={() => {
-                if (!focused) navigateToTab(route.key);
-              }}
+              // tapping the tab you're on scrolls that page to the top and reloads it
+              onPress={() => (focused ? emitTabReselect() : navigateToTab(route.key))}
               style={styles.item}>
               <Icon color={focused ? colors.violet : colors.textMuted} />
               <T v="small" style={{ fontSize: 11, color, marginTop: 3 }}>

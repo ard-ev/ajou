@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from 'expo-router';
 
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -71,6 +72,7 @@ export function Screen({
     ? Math.max(insets.bottom, 12) + (program ? 72 : 0)
     : Math.max(insets.bottom, 12) + 8 + 68 + (program ? 64 : 0);
   const { reload } = useSettings();
+  const focused = useIsFocused();
   // pull down to reload: re-read settings and data, then remount the page so everything starts fresh
   const [generation, setGeneration] = useState(0);
   const refresh = async () => {
@@ -100,7 +102,7 @@ export function Screen({
       <DriftGlow color={colors.ember} size={360} opacity={0.22} range={70} duration={14000} style={{ top: 240, left: -180 }} />
       <DriftGlow color={colors.mint} size={300} opacity={0.12} range={80} duration={17000} style={{ top: 560, right: -140 }} />
       {scroll ? (
-        <PullRefreshScroll onRefresh={refresh} topOffset={top}>
+        <PullRefreshScroll onRefresh={refresh} topOffset={top} reloadOnTabReselect={focused}>
           <View key={generation}>{body}</View>
         </PullRefreshScroll>
       ) : (
